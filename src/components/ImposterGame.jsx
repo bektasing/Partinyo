@@ -105,6 +105,10 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
       setErrorMsg('Oyunu başlatmak için en az 3 oyuncu gerekli!');
       return;
     }
+    if (savedPlayers.length > 10) {
+      setErrorMsg('İmposter Kim? en fazla 10 kişiyle oynanır. Fazla oyuncuları sil.');
+      return;
+    }
 
     // Yakın zamanda kullanılmamış rastgele bir kelime seç
     let availableIndices = IMPOSTER_WORDS.map((_, i) => i).filter(
@@ -256,7 +260,7 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
             </span>
             <span
               className={`nb-border rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                savedPlayers.length >= 3 ? 'bg-pop-green' : 'bg-paper'
+                savedPlayers.length > 10 ? 'bg-pop-red text-paper' : savedPlayers.length >= 3 ? 'bg-pop-green' : 'bg-paper'
               }`}
             >
               {savedPlayers.length}/10
@@ -323,11 +327,13 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
           {/* Başlat */}
           <button
             onClick={startNewRound}
-            disabled={savedPlayers.length < 3}
+            disabled={savedPlayers.length < 3 || savedPlayers.length > 10}
             className="nb-btn bg-pop-pink w-full py-4 text-lg flex items-center justify-center gap-2"
           >
             {savedPlayers.length < 3 ? (
               <>{3 - savedPlayers.length} kişi daha ekle</>
+            ) : savedPlayers.length > 10 ? (
+              <>{savedPlayers.length - 10} kişiyi çıkar (max 10)</>
             ) : (
               <>
                 <Play className="w-5 h-5 fill-current" strokeWidth={3} />

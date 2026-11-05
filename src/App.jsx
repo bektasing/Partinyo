@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Smartphone, ArrowRight, Lock, Drama, Ban, Hand } from 'lucide-react';
+import { Users, Smartphone, ArrowRight, Lock, Drama, Ban, Hand, Moon } from 'lucide-react';
 import ImposterGame from './components/ImposterGame';
+import VampireGame from './components/VampireGame';
 
 const GAMES = [
   {
@@ -16,6 +17,18 @@ const GAMES = [
     tilt: '-rotate-1',
   },
   {
+    id: 'vampir-koylu',
+    title: 'Vampir Köylü',
+    description:
+      'Geceleri vampirler avlanır, gündüz köy şüphelileri asar. Bir anlatıcı yönetir, uygulama ona yol gösterir.',
+    players: '5-20 Kişi',
+    device: 'Tek Telefon',
+    available: true,
+    color: 'bg-pop-purple',
+    icon: Moon,
+    tilt: 'rotate-1',
+  },
+  {
     id: 'yasakli-kelime',
     title: 'Yasaklı Kelime',
     description: 'Yasaklı kelimeleri kullanmadan takımına anlat.',
@@ -24,7 +37,7 @@ const GAMES = [
     available: false,
     color: 'bg-pop-blue',
     icon: Ban,
-    tilt: 'rotate-1',
+    tilt: '-rotate-1',
   },
   {
     id: 'kim-daha-cok',
@@ -61,6 +74,16 @@ export default function App() {
   if (activeGame === 'imposter') {
     return (
       <ImposterGame
+        onBack={() => setActiveGame(null)}
+        savedPlayers={savedPlayers}
+        setSavedPlayers={setSavedPlayers}
+      />
+    );
+  }
+
+  if (activeGame === 'vampir-koylu') {
+    return (
+      <VampireGame
         onBack={() => setActiveGame(null)}
         savedPlayers={savedPlayers}
         setSavedPlayers={setSavedPlayers}
