@@ -10,8 +10,8 @@ import {
   Users,
   Fingerprint,
   VenetianMask,
-  Lightbulb,
   Megaphone,
+  BookOpen,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { IMPOSTER_WORDS } from '../data/imposterWords';
@@ -26,11 +26,46 @@ const PLAYER_COLORS = [
   'bg-pop-pink',
 ];
 
+// Kurallar sekmesinde gösterilen adımlar
+const RULES = [
+  {
+    title: 'Oyuncuları ekle',
+    text: '3 ile 10 kişi arasında oynanır. Herkesin ismini ekleyip oyunu başlat.',
+    color: 'bg-pop-yellow',
+  },
+  {
+    title: 'Telefonu dolaştır',
+    text: 'Ekranda adı yazan kişi telefonu alır, kimseye göstermeden karta basılı tutar ve kartını görür.',
+    color: 'bg-pop-blue',
+  },
+  {
+    title: 'Kelime ya da imposter',
+    text: 'Herkes aynı gizli kelimeyi görür. Sadece 1 kişi imposter olur ve kelime yerine tek kelimelik bir ipucu görür.',
+    color: 'bg-pop-green',
+  },
+  {
+    title: 'Sırayla kelime söyle',
+    text: 'Oyun rastgele birini seçer. O kişiden başlayarak herkes gizli kelimeyle alakalı tek bir kelime söyler.',
+    color: 'bg-pop-orange',
+  },
+  {
+    title: 'İmposter’ı bul',
+    text: 'Masumlar kelimeyi çok belli etmeden imposter’ı yakalamaya, imposter ise bilmediğini belli etmemeye çalışır.',
+    color: 'bg-pop-purple',
+  },
+  {
+    title: 'Kararı verin',
+    text: 'Kimin imposter olduğuna kendi aranızda karar verin, sonra “İmposter’ı Göster” tuşuna basıp gerçeği öğrenin!',
+    color: 'bg-pop-pink',
+  },
+];
+
 export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) {
   // Aşamalar: 'setup' | 'pass' | 'discussion' | 'revealed'
   const [phase, setPhase] = useState('setup');
   const [newPlayerName, setNewPlayerName] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [setupTab, setSetupTab] = useState('players'); // 'players' | 'rules'
 
   // Tur durumu
   const [currentWordObj, setCurrentWordObj] = useState(null);
@@ -159,14 +194,34 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
       {/* ============ 1. KURULUM ============ */}
       {phase === 'setup' && (
         <div className="flex-1 flex flex-col">
-          <div className="nb-box bg-pop-yellow p-4 mb-6 -rotate-1">
-            <h1 className="font-display text-2xl leading-none mb-2">OYUNCULARI EKLE</h1>
-            <p className="text-sm font-semibold leading-snug">
-              Herkes gizli kelimeyi görür. <span className="bg-ink text-paper px-1">1 kişi</span>{' '}
-              imposter olur ve sadece bir ipucu görür. Belli etmemeye çalışır!
-            </p>
+          {/* Sekmeler */}
+          <div className="grid grid-cols-2 gap-3 mb-6">
+            {[
+              { id: 'players', label: 'Oyuncular', icon: Users },
+              { id: 'rules', label: 'Kurallar', icon: BookOpen },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const active = setupTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSetupTab(tab.id)}
+                  className={`nb-border rounded-xl py-3 font-display text-sm uppercase flex items-center justify-center gap-2 cursor-pointer transition-all ${
+                    active
+                      ? 'bg-pop-yellow translate-x-[3px] translate-y-[3px]'
+                      : 'bg-paper nb-shadow-sm hover:bg-pop-yellow/40'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" strokeWidth={3} />
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
+          {setupTab === 'players' ? (
+          <>
           {/* Oyuncu Ekleme */}
           <form onSubmit={addPlayer} className="flex gap-3 mb-3">
             <input
@@ -241,6 +296,29 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
               </ul>
             )}
           </div>
+
+          </>
+          ) : (
+            /* Kurallar */
+            <div className="flex-1 mb-6 space-y-3">
+              {RULES.map((rule, i) => (
+                <div
+                  key={i}
+                  className={`nb-box ${rule.color} p-4 flex gap-3 items-start ${
+                    i % 2 === 0 ? '-rotate-[0.5deg]' : 'rotate-[0.5deg]'
+                  }`}
+                >
+                  <span className="shrink-0 w-8 h-8 bg-ink text-paper rounded-lg font-display text-base flex items-center justify-center">
+                    {i + 1}
+                  </span>
+                  <div>
+                    <h3 className="font-display text-base leading-tight">{rule.title}</h3>
+                    <p className="text-sm font-semibold leading-snug mt-1">{rule.text}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Başlat */}
           <button
@@ -330,51 +408,30 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
                   </div>
                 </div>
 
-                {/* ARKA YÜZ */}
+                {/* ARKA YÜZ — sade */}
                 <div
-                  className={`absolute inset-0 backface-hidden rotate-y-180 nb-border nb-shadow-lg rounded-2xl flex flex-col p-5 overflow-hidden ${
-                    isCurrentPlayerImposter ? 'bg-pop-red' : 'bg-pop-green'
+                  className={`absolute inset-0 backface-hidden rotate-y-180 nb-border nb-shadow-lg rounded-2xl flex flex-col items-center justify-center p-6 text-center overflow-hidden ${
+                    isCurrentPlayerImposter ? 'bg-pop-red' : 'bg-paper'
                   }`}
                 >
-                  <div className="flex justify-between items-center">
-                    <span className="bg-paper nb-border rounded-md px-2 py-0.5 text-xs font-bold">
-                      {isCurrentPlayerImposter ? 'ROLÜN' : 'KELİMEN'}
-                    </span>
-                    <span className="font-display text-lg">#{currentTurnIndex + 1}</span>
-                  </div>
-
                   {isCurrentPlayerImposter ? (
-                    <div className="flex-1 flex flex-col items-center justify-center text-center">
-                      <div className="w-20 h-20 bg-ink text-paper nb-border rounded-2xl flex items-center justify-center mb-4 rotate-3">
-                        <VenetianMask className="w-12 h-12" strokeWidth={2} />
-                      </div>
-                      <h3 className="font-display text-4xl text-paper [text-shadow:3px_3px_0_#111] mb-5">
-                        İMPOSTER!
+                    <>
+                      <h3 className="font-display text-4xl text-paper [text-shadow:3px_3px_0_#111]">
+                        İMPOSTER
                       </h3>
-                      <div className="w-full bg-paper nb-border rounded-xl p-3 -rotate-1">
-                        <div className="flex items-center justify-center gap-1 text-xs font-bold mb-1">
-                          <Lightbulb className="w-4 h-4" strokeWidth={2.5} /> İPUCU
-                        </div>
-                        <p className="font-bold text-lg leading-tight">{currentWordObj?.hint}</p>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex-1 flex flex-col items-center justify-center text-center">
-                      <p className="font-bold text-sm mb-3">GİZLİ KELİME</p>
-                      <div className="w-full bg-paper nb-border nb-shadow rounded-xl px-3 py-6 rotate-1">
-                        <h3 className="font-display text-3xl leading-tight break-words">
-                          {currentWordObj?.word}
-                        </h3>
-                      </div>
-                      <p className="text-sm font-semibold mt-5 leading-snug">
-                        Çok belli etme, imposter anlamasın!
+                      <p className="mt-8 text-sm font-bold">İPUCU</p>
+                      <p className="font-display text-3xl break-words max-w-full">
+                        {currentWordObj?.hint}
                       </p>
-                    </div>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-sm font-bold text-ink/60">KELİME</p>
+                      <h3 className="font-display text-4xl leading-tight break-words max-w-full mt-1">
+                        {currentWordObj?.word}
+                      </h3>
+                    </>
                   )}
-
-                  <div className="bg-ink text-paper rounded-xl py-3 text-center font-bold text-sm">
-                    GİZLEMEK İÇİN BIRAK
-                  </div>
                 </div>
               </div>
             </div>
