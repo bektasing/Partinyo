@@ -1,15 +1,101 @@
 @import "tailwindcss";
 
+@theme {
+  --font-display: "Archivo Black", "Arial Black", sans-serif;
+  --font-body: "Space Grotesk", system-ui, sans-serif;
+
+  --color-ink: #111111;
+  --color-cream: #fff4e0;
+  --color-paper: #ffffff;
+  --color-pop-yellow: #ffd23f;
+  --color-pop-pink: #ff6b9d;
+  --color-pop-blue: #4d96ff;
+  --color-pop-green: #4ade80;
+  --color-pop-orange: #ff8c42;
+  --color-pop-purple: #b388ff;
+  --color-pop-red: #ff4d4d;
+}
+
 @layer base {
+  html,
   body {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-body);
     -webkit-tap-highlight-color: transparent;
     user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body {
+    /* Noktalı arka plan deseni */
+    background-image: radial-gradient(#11111122 1.5px, transparent 1.5px);
+    background-size: 22px 22px;
+    min-height: 100dvh;
+  }
+
+  input {
+    user-select: text;
+    -webkit-user-select: text;
   }
 }
 
+/* ---------- Neo-brutalist yardımcı sınıflar ---------- */
+
+@utility nb-border {
+  border: 3px solid var(--color-ink);
+}
+
+@utility nb-shadow {
+  box-shadow: 5px 5px 0 0 var(--color-ink);
+}
+
+@utility nb-shadow-sm {
+  box-shadow: 3px 3px 0 0 var(--color-ink);
+}
+
+@utility nb-shadow-lg {
+  box-shadow: 8px 8px 0 0 var(--color-ink);
+}
+
+@utility nb-box {
+  border: 3px solid var(--color-ink);
+  box-shadow: 5px 5px 0 0 var(--color-ink);
+  border-radius: 14px;
+}
+
+@utility nb-btn {
+  border: 3px solid var(--color-ink);
+  box-shadow: 5px 5px 0 0 var(--color-ink);
+  border-radius: 14px;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: transform 80ms ease, box-shadow 80ms ease;
+
+  &:hover:not(:disabled) {
+    transform: translate(-2px, -2px);
+    box-shadow: 7px 7px 0 0 var(--color-ink);
+  }
+
+  &:active:not(:disabled) {
+    transform: translate(5px, 5px);
+    box-shadow: 0 0 0 0 var(--color-ink);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    background-color: #e5e0d5;
+    color: #8a8478;
+    box-shadow: 2px 2px 0 0 var(--color-ink);
+  }
+}
+
+/* ---------- 3D kart çevirme ---------- */
+
 .perspective-1000 {
-  perspective: 1000px;
+  perspective: 1200px;
 }
 
 .transform-style-3d {
@@ -23,4 +109,38 @@
 
 .rotate-y-180 {
   transform: rotateY(180deg);
+}
+
+/* ---------- Animasyonlar ---------- */
+
+@keyframes nb-pop {
+  0% {
+    transform: scale(0.6) rotate(-6deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.06) rotate(2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes nb-wiggle {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+.animate-nb-pop {
+  animation: nb-pop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.animate-nb-wiggle {
+  animation: nb-wiggle 1.4s ease-in-out infinite;
 }

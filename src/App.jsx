@@ -1,13 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Gamepad2,
-  ShieldAlert,
-  Users,
-  Smartphone,
-  Sparkles,
-  Lock,
-  ChevronRight
-} from 'lucide-react';
+import { Users, Smartphone, ArrowRight, Lock, Drama, Ban, Hand } from 'lucide-react';
 import ImposterGame from './components/ImposterGame';
 
 const GAMES = [
@@ -15,41 +7,36 @@ const GAMES = [
     id: 'imposter',
     title: 'İmposter Kim?',
     description:
-      'Herkes gizli kelimeyi bilir ama 1 kişi sadece ipucunu görür! Telefonu dolaştır, kelimeni söyle ve aranızdaki casusu yakala.',
-    players: '3 - 10 Kişi',
+      'Herkes gizli kelimeyi bilir, biri bilmez! Telefonu dolaştır, kelimeni söyle, casusu yakala.',
+    players: '3-10 Kişi',
     device: 'Tek Telefon',
-    badge: 'Popüler',
     available: true,
-    gradient: 'from-rose-500/20 via-pink-500/10 to-slate-900',
-    border: 'border-rose-500/30 hover:border-rose-500/60',
-    iconBg: 'bg-rose-500/20 text-rose-400 border-rose-500/30',
+    color: 'bg-pop-pink',
+    icon: Drama,
+    tilt: '-rotate-1',
   },
   {
-    id: 'coming-soon-1',
+    id: 'yasakli-kelime',
     title: 'Yasaklı Kelime',
-    description:
-      'Yasaklı kelimeleri kullanmadan takım arkadaşlarına anahtar kelimeyi en hızlı şekilde anlat!',
+    description: 'Yasaklı kelimeleri kullanmadan takımına anlat.',
     players: '4+ Kişi',
     device: 'Tek Telefon',
-    badge: 'Yakında',
     available: false,
-    gradient: 'from-slate-900 to-slate-900/60',
-    border: 'border-slate-800/80',
-    iconBg: 'bg-slate-800 text-slate-500 border-slate-700',
+    color: 'bg-pop-blue',
+    icon: Ban,
+    tilt: 'rotate-1',
   },
   {
-    id: 'coming-soon-2',
+    id: 'kim-daha-cok',
     title: 'Kim Daha Çok?',
-    description:
-      'Grubun enlerini seçmeye hazır mısınız? Soruyu oku ve aynı anda parmakla göster!',
-    players: '3 - 12 Kişi',
+    description: 'Soruyu oku, herkes aynı anda birini göstersin!',
+    players: '3-12 Kişi',
     device: 'Tek Telefon',
-    badge: 'Yakında',
     available: false,
-    gradient: 'from-slate-900 to-slate-900/60',
-    border: 'border-slate-800/80',
-    iconBg: 'bg-slate-800 text-slate-500 border-slate-700',
-  }
+    color: 'bg-pop-green',
+    icon: Hand,
+    tilt: '-rotate-1',
+  },
 ];
 
 export default function App() {
@@ -67,7 +54,7 @@ export default function App() {
     try {
       localStorage.setItem('oyun_gecesi_players', JSON.stringify(savedPlayers));
     } catch {
-      // ignore storage errors
+      // depolama hatalarını yok say
     }
   }, [savedPlayers]);
 
@@ -82,100 +69,96 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex flex-col max-w-md mx-auto px-4 py-8">
-      {/* Header */}
-      <header className="text-center mb-8">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-violet-500/10 border border-violet-500/25 text-violet-300 text-xs font-bold mb-3">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>ARKADAŞLARLA PARTİ OYUNLARI</span>
+    <div className="min-h-dvh max-w-md mx-auto px-5 py-8 flex flex-col">
+      {/* Logo / Başlık */}
+      <header className="mb-10 mt-2">
+        <div className="inline-block nb-border nb-shadow-sm bg-pop-yellow rounded-full px-3 py-1 text-xs font-bold mb-4 -rotate-2">
+          ★ ARKADAŞLARLA PARTİ OYUNLARI
         </div>
-        <h1 className="text-4xl font-black tracking-tight bg-gradient-to-r from-white via-slate-100 to-violet-300 bg-clip-text text-transparent flex items-center justify-center gap-2.5">
-          <Gamepad2 className="w-9 h-9 text-violet-400" />
-          Oyun Gecesi
+
+        <h1 className="font-display text-[3.4rem] leading-[0.9] tracking-tight">
+          OYUN
+          <br />
+          <span className="inline-block bg-pop-purple nb-border nb-shadow px-3 mt-2 rotate-1 rounded-xl">
+            GECESİ
+          </span>
         </h1>
-        <p className="text-sm text-slate-400 mt-2">
-          İstediğin oyunu seç, arkadaşlarını ekle ve hemen oynamaya başla!
+
+        <p className="mt-5 text-base font-semibold text-ink/80 max-w-xs">
+          Bir oyun seç, arkadaşlarını topla, telefonu ortaya koy.
         </p>
       </header>
 
-      {/* Games List */}
-      <main className="flex-1 space-y-4">
-        <div className="flex items-center justify-between px-1">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Oyun Listesi
-          </h2>
+      {/* Oyun Listesi */}
+      <main className="flex-1">
+        <div className="flex items-end justify-between mb-4">
+          <h2 className="font-display text-xl">OYUNLAR</h2>
           {savedPlayers.length > 0 && (
-            <span className="text-xs text-slate-500 font-medium">
-              {savedPlayers.length} kayıtlı oyuncu hazır
+            <span className="text-xs font-bold bg-paper nb-border rounded-full px-2.5 py-0.5">
+              {savedPlayers.length} oyuncu kayıtlı
             </span>
           )}
         </div>
 
-        {GAMES.map((game) => (
-          <div
-            key={game.id}
-            onClick={() => game.available && setActiveGame(game.id)}
-            className={`relative rounded-3xl p-5 bg-gradient-to-br ${game.gradient} border ${game.border} transition-all ${
-              game.available
-                ? 'cursor-pointer active:scale-[0.99] shadow-lg'
-                : 'opacity-60 cursor-not-allowed'
-            }`}
-          >
-            <div className="flex items-start justify-between gap-4 mb-3">
-              <div className="flex items-center gap-3">
-                <div
-                  className={`w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 ${game.iconBg}`}
-                >
-                  {game.available ? (
-                    <ShieldAlert className="w-6 h-6" />
-                  ) : (
-                    <Lock className="w-5 h-5" />
+        <div className="space-y-5">
+          {GAMES.map((game) => {
+            const Icon = game.icon;
+            return (
+              <button
+                key={game.id}
+                type="button"
+                disabled={!game.available}
+                onClick={() => game.available && setActiveGame(game.id)}
+                className={`group relative w-full text-left nb-box ${game.color} p-5 transition-transform duration-100 ${
+                  game.available
+                    ? `${game.tilt} cursor-pointer hover:rotate-0 hover:-translate-y-1 active:translate-x-1 active:translate-y-1 active:shadow-none`
+                    : 'opacity-60 grayscale-[40%] cursor-not-allowed'
+                }`}
+              >
+                {!game.available && (
+                  <span className="absolute -top-3 right-4 bg-ink text-paper text-[11px] font-bold px-2.5 py-1 rounded-md flex items-center gap-1 rotate-3">
+                    <Lock className="w-3 h-3" /> YAKINDA
+                  </span>
+                )}
+                {game.available && (
+                  <span className="absolute -top-3 right-4 bg-pop-yellow nb-border text-[11px] font-bold px-2.5 py-0.5 rounded-md rotate-3">
+                    OYNA!
+                  </span>
+                )}
+
+                <div className="flex items-start gap-4">
+                  <div className="shrink-0 w-14 h-14 bg-paper nb-border rounded-xl flex items-center justify-center">
+                    <Icon className="w-7 h-7" strokeWidth={2.5} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-display text-xl leading-tight">{game.title}</h3>
+                    <p className="text-sm font-medium mt-1 leading-snug">{game.description}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between mt-4">
+                  <div className="flex gap-2 text-xs font-bold">
+                    <span className="bg-paper nb-border rounded-md px-2 py-0.5 flex items-center gap-1">
+                      <Users className="w-3.5 h-3.5" strokeWidth={2.5} /> {game.players}
+                    </span>
+                    <span className="bg-paper nb-border rounded-md px-2 py-0.5 flex items-center gap-1">
+                      <Smartphone className="w-3.5 h-3.5" strokeWidth={2.5} /> {game.device}
+                    </span>
+                  </div>
+                  {game.available && (
+                    <span className="w-10 h-10 bg-ink text-paper rounded-full flex items-center justify-center group-hover:translate-x-1 transition-transform">
+                      <ArrowRight className="w-5 h-5" strokeWidth={3} />
+                    </span>
                   )}
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-lg font-extrabold text-white">
-                      {game.title}
-                    </h3>
-                    <span
-                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                        game.available
-                          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                          : 'bg-slate-800 text-slate-400'
-                      }`}
-                    >
-                      {game.badge}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs text-slate-400 mt-1">
-                    <span className="flex items-center gap-1">
-                      <Users className="w-3.5 h-3.5" />
-                      {game.players}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Smartphone className="w-3.5 h-3.5" />
-                      {game.device}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {game.available && (
-                <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white shrink-0">
-                  <ChevronRight className="w-5 h-5" />
-                </div>
-              )}
-            </div>
-
-            <p className="text-xs text-slate-300 leading-relaxed">
-              {game.description}
-            </p>
-          </div>
-        ))}
+              </button>
+            );
+          })}
+        </div>
       </main>
 
-      <footer className="mt-8 text-center text-xs text-slate-600">
-        Oyun Gecesi • Yeni oyunlar yakında eklenecek
+      <footer className="mt-10 text-center text-xs font-bold text-ink/50">
+        OYUN GECESİ © {new Date().getFullYear()} — YENİ OYUNLAR YOLDA
       </footer>
     </div>
   );
