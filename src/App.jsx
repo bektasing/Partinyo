@@ -20,8 +20,8 @@ const GAMES = [
     id: 'vampir-koylu',
     title: 'Vampir Köylü',
     description:
-      'Geceleri vampirler avlanır, gündüz köy şüphelileri asar. Bir anlatıcı yönetir, uygulama ona yol gösterir.',
-    players: '5-20 Kişi',
+      'Vampirler, doktor, şerif, gözcü ve köylüler! Telefon elden ele dolaşır, gecenin sonunda sabah raporu sesli okunur.',
+    players: '4-20 Kişi',
     device: 'Tek Telefon',
     available: true,
     color: 'bg-pop-purple',

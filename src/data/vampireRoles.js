@@ -12,7 +12,7 @@ export const ROLES = {
     team: 'koy',
     emoji: '🧑‍🌾',
     color: 'bg-pop-green',
-    desc: 'Özel bir gücün yok. Tartış, şüphelen ve vampirleri asın!',
+    desc: 'Özel bir gücün yok. Tartış, şüphelen ve vampirleri köyden temizleyin!',
   },
   doktor: {
     name: 'Doktor',
@@ -26,51 +26,78 @@ export const ROLES = {
     team: 'koy',
     emoji: '🔮',
     color: 'bg-pop-purple',
-    desc: 'Her gece bir oyuncunun vampir olup olmadığını öğrenirsin. Bilgini dikkatli kullan!',
+    desc: 'Her gece bir oyuncunun vampir olup olmadığını gizlice öğrenirsin.',
+  },
+  serif: {
+    name: 'Şerif',
+    team: 'koy',
+    emoji: '⭐',
+    color: 'bg-pop-yellow',
+    desc: 'Gece istediğin birini vurabilirsin (2 mermin var). Yanlışlıkla masum vurursan sabaha intihar edersin!',
   },
   avci: {
     name: 'Avcı',
     team: 'koy',
     emoji: '🏹',
     color: 'bg-pop-orange',
-    desc: 'Ölürsen (gece ya da asılarak) son nefesinde birini vurup yanında götürürsün.',
+    desc: 'Öldüğün an (gece veya asılarak) son bir hamleyle istediğin kişiyi yanında ölüme götürürsün.',
   },
   deli: {
     name: 'Deli',
     team: 'deli',
     emoji: '🤪',
-    color: 'bg-pop-yellow',
-    desc: 'Kimsenin tarafında değilsin. Köyü kandırıp kendini astırırsan tek başına kazanırsın!',
+    color: 'bg-pop-pink',
+    desc: 'Amacın kendini köy halkına astırmak! Eğer seni asarlarsa tek başına kazanırsın.',
   },
 };
 
-// Kurulumda açılıp kapatılabilen özel roller
-export const SPECIAL_ROLE_IDS = ['doktor', 'gozcu', 'avci', 'deli'];
+export const ROLE_ORDER = ['vampir', 'doktor', 'gozcu', 'serif', 'avci', 'koylu', 'deli'];
+
+// Kullanıcının sağladığı varsayılan rol tablosu (4 - 20 kişi)
+export const DEFAULT_ROLES_BY_COUNT = {
+  4: { vampir: 1, gozcu: 1, doktor: 1, avci: 0, serif: 0, koylu: 1 },
+  5: { vampir: 1, gozcu: 1, doktor: 1, avci: 0, serif: 0, koylu: 2 },
+  6: { vampir: 1, gozcu: 1, doktor: 1, avci: 0, serif: 0, koylu: 3 },
+  7: { vampir: 2, gozcu: 1, doktor: 1, avci: 0, serif: 0, koylu: 3 },
+  8: { vampir: 2, gozcu: 1, doktor: 1, avci: 1, serif: 0, koylu: 3 },
+  9: { vampir: 2, gozcu: 1, doktor: 1, avci: 1, serif: 0, koylu: 4 },
+  10: { vampir: 3, gozcu: 1, doktor: 1, avci: 1, serif: 0, koylu: 4 },
+  11: { vampir: 3, gozcu: 1, doktor: 1, avci: 1, serif: 1, koylu: 4 },
+  12: { vampir: 3, gozcu: 1, doktor: 1, avci: 1, serif: 1, koylu: 5 },
+  13: { vampir: 4, gozcu: 1, doktor: 1, avci: 1, serif: 1, koylu: 5 },
+  14: { vampir: 4, gozcu: 1, doktor: 1, avci: 1, serif: 1, koylu: 6 },
+  15: { vampir: 4, gozcu: 1, doktor: 1, avci: 1, serif: 1, koylu: 7 },
+  16: { vampir: 5, gozcu: 1, doktor: 1, avci: 1, serif: 1, koylu: 7 },
+  17: { vampir: 5, gozcu: 1, doktor: 1, avci: 1, serif: 1, koylu: 8 },
+  18: { vampir: 5, gozcu: 1, doktor: 2, avci: 1, serif: 1, koylu: 8 },
+  19: { vampir: 6, gozcu: 1, doktor: 2, avci: 1, serif: 1, koylu: 8 },
+  20: { vampir: 6, gozcu: 2, doktor: 2, avci: 1, serif: 1, koylu: 8 },
+};
 
 export const VAMPIRE_RULES = [
   {
-    title: 'Anlatıcı seçin',
-    text: 'Bir kişi oyunu yönetir ve oynamaz. Geceleri telefon ondadır, uygulama ona ne okuyacağını söyler.',
+    title: 'Anlatıcısız (Elden Ele) Oynanış',
+    text: 'Varsayılan modda kimsenin dışarıda kalmasına gerek yoktur. Gece telefon sırayla herkesin eline geçer, herkes gizlice hamlesini yapar veya masum gibi davranıp sıradakine devreder.',
     color: 'bg-pop-yellow',
   },
   {
-    title: 'Rolleri dağıtın',
-    text: 'Telefonu sırayla dolaştırın. Herkes karta basılı tutup rolünü gizlice görür. Vampirler birbirini tanır.',
+    title: 'Sabah Raporu',
+    text: 'Gece turu bitince telefon son oyuncuda kalır. Son oyuncu sabah raporunu sesli okur: doktor kimi korudu, vampirler kimi avladı veya şerif kimi vurdu hepsi anlatılır.',
     color: 'bg-pop-blue',
   },
   {
-    title: 'Gece',
-    text: 'Herkes gözünü kapatır. Anlatıcı sırayla vampirleri, doktoru ve gözcüyü uyandırır, seçimlerini telefona girer.',
-    color: 'bg-pop-purple',
-  },
-  {
-    title: 'Gündüz',
-    text: 'Gece kimin öldüğü açıklanır. Herkes tartışır ve oylamayla bir şüpheliyi asar. Ölenlerin rolü açıklanır, ölüler konuşamaz.',
+    title: 'Şerif ve Avcı Rolleri',
+    text: 'Şerif geceleri inisiyatif alıp birini vurabilir; köylü vurursa sabah vicdan azabından ölür! Avcı ise gece ya da gündüz elendiği an son nefesinde istediği birini vurup yanında götürür.',
     color: 'bg-pop-orange',
   },
   {
-    title: 'Kazanma',
-    text: 'Tüm vampirler ölürse köylüler, vampirlerin sayısı diğerlerine eşitlenirse vampirler kazanır. Deli asılırsa tek başına kazanır.',
+    title: 'Gündüz Tartışması ve Oylama',
+    text: 'Gündüzleri herkes tartışır ve şüphelenilen kişi oylamayla asılır. İstenirse o gün kimse asılmadan geceye geçilebilir.',
+    color: 'bg-pop-purple',
+  },
+  {
+    title: 'Kazanma Koşulları',
+    text: 'Tüm vampirler elenirse köylüler kazanır. Vampir sayısı yaşayan köylü sayısına eşitlenirse vampirler kazanır. Deli asılırsa tek başına kazanır!',
     color: 'bg-pop-pink',
   },
 ];
