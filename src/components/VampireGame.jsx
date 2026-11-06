@@ -363,22 +363,8 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
       const top = Object.keys(tally)
         .filter((id) => tally[id] === max)
         .map(Number);
-      const isTie = top.length > 1;
       vampireTarget = top[Math.floor(Math.random() * top.length)];
 
-      if (votes.length > 1) {
-        const summary = Object.entries(tally)
-          .sort((a, b) => b[1] - a[1])
-          .map(([id, c]) => `${players[id].name} (${c} oy)`)
-          .join(', ');
-        events.push({
-          type: 'info',
-          title: 'Vampirlerin Oylaması',
-          text: isTie
-            ? `Oylar: ${summary}. Beraberlik oldu! En çok oyu alanlar arasından rastgele ${players[vampireTarget].name} seçildi.`
-            : `Oylar: ${summary}. En çok oyu ${players[vampireTarget].name} aldı.`,
-        });
-      }
     }
 
     if (vampireTarget !== null) {
