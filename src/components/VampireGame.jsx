@@ -26,7 +26,8 @@ import {
   ROLES,
   ROLE_ORDER,
   DEFAULT_ROLES_BY_COUNT,
-  VAMPIRE_RULES,
+  RULE_CATEGORIES,
+  TEAM_LABELS,
 } from '../data/vampireRoles';
 
 const MIN_PLAYERS = 4;
@@ -58,6 +59,46 @@ const checkWinner = (playerList) => {
   if (vampires >= innocents) return 'vampir';
   return null;
 };
+
+// Yanlışlıkla basılmasını önleyen çift doğrulamalı buton:
+// ilk dokunuş "emin misin?" haline getirir, ikinci dokunuş onaylar.
+function ConfirmButton({
+  onConfirm,
+  disabled = false,
+  className = '',
+  confirmText = 'Emin misin? Tekrar dokun',
+  children,
+}) {
+  const [armed, setArmed] = useState(false);
+
+  useEffect(() => {
+    if (!armed) return undefined;
+    const t = setTimeout(() => setArmed(false), 3500);
+    return () => clearTimeout(t);
+  }, [armed]);
+
+  useEffect(() => {
+    if (disabled) setArmed(false);
+  }, [disabled]);
+
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={() => {
+        if (armed) {
+          setArmed(false);
+          onConfirm();
+        } else {
+          setArmed(true);
+        }
+      }}
+      className={`${className} ${armed ? 'bg-pop-yellow! text-ink! animate-nb-pop' : ''}`}
+    >
+      {armed ? <span>⚠ {confirmText}</span> : children}
+    </button>
+  );
+}
 
 export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
   // Aşamalar: setup | reveal | night-handoff | night-player | night-narrator | morning-report | hunter-revenge | day | gameover
@@ -92,7 +133,13 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
   const [vampireTarget, setVampireTarget] = useState(null);
   const [doctorTarget, setDoctorTarget] = useState(null);
   const [sheriffTarget, setSheriffTarget] = useState(null);
-  const [lastProtected, setLastProtected] = useState(null);
+  const [lastProtected, setLastProtected] = useState({}); // { doktorId: hedefId }
+
+  // Anlatıcısız modda oyuncu bazlı gece hamleleri
+  const [currentPick, setCurrentPick] = useState(null);
+  const [vampireVotes, setVampireVotes] = useState([]); // { voterId, targetId }
+  const [doctorPicks, setDoctorPicks] = useState([]); // { doctorId, targetId }
+  const [sheriffShots, setSheriffShots] = useState([]); // { sheriffId, targetId }
 
   // Sabah Raporu & Avcı
   const [morningReport, setMorningReport] = useState({ events: [], dead: [] });
@@ -207,7 +254,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
     setIsHolding(false);
     setHasSeen(false);
     setNightNum(1);
-    setLastProtected(null);
+    setLastProtected({});
     setWinner(null);
     setPendingHunters([]);
     setPhase('reveal');
@@ -231,6 +278,10 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
     setDoctorTarget(null);
     setSheriffTarget(null);
     setLookoutInspectTarget(null);
+    setCurrentPick(null);
+    setVampireVotes([]);
+    setDoctorPicks([]);
+    setSheriffShots([]);
     setNightTurnIndex(0);
     setIsPlayerCardOpen(false);
     setNarratorStep(0);
@@ -248,114 +299,175 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
 
   /* ----- Elden Ele Gece Hamlesi Onayla & Sıradakine Geç ----- */
   const advanceNightPlayer = () => {
+    const p = alivePlayers[nightTurnIndex];
+    let votes = vampireVotes;
+    let docs = doctorPicks;
+    let shots = sheriffShots;
+
+    if (p.role === 'vampir' && currentPick !== null) {
+      votes = [...votes, { voterId: p.id, targetId: currentPick }];
+      setVampireVotes(votes);
+    }
+    if (p.role === 'doktor' && currentPick !== null) {
+      docs = [...docs, { doctorId: p.id, targetId: currentPick }];
+      setDoctorPicks(docs);
+    }
+    if (p.role === 'serif' && currentPick !== null && p.bullets > 0) {
+      shots = [...shots, { sheriffId: p.id, targetId: currentPick }];
+      setSheriffShots(shots);
+    }
+
+    setCurrentPick(null);
     setIsPlayerCardOpen(false);
     setLookoutInspectTarget(null);
 
     if (nightTurnIndex + 1 < alivePlayers.length) {
       setNightTurnIndex(nightTurnIndex + 1);
     } else {
-      // Bütün canlı oyuncular telefonu dolaştırdı -> Gece sonuçları hesaplanır
-      resolveNight();
+      // Telefon son oyuncudan çıktı -> oylar sayılır, gece çözülür
+      resolveNight({ votes: votes.map((v) => v.targetId), docs, shots });
     }
   };
 
+  /* ----- Anlatıcılı mod: tek seferde gece çözümü ----- */
+  const resolveNarratorNight = () => {
+    const sheriff = players.find((x) => x.role === 'serif' && x.alive && x.bullets > 0);
+    resolveNight({
+      votes: vampireTarget !== null ? [vampireTarget] : [],
+      docs:
+        doctorTarget !== null ? [{ doctorId: 'narrator', targetId: doctorTarget }] : [],
+      shots:
+        sheriffTarget !== null && sheriff
+          ? [{ sheriffId: sheriff.id, targetId: sheriffTarget }]
+          : [],
+    });
+  };
+
   /* ----- Gece Sonuçlarını Hesapla ve Sabah Raporu Oluştur ----- */
-  const resolveNight = () => {
+  const resolveNight = ({ votes = [], docs = [], shots = [] }) => {
     const events = [];
     const deadList = [];
+    const protectedIds = docs.map((d) => d.targetId);
+    const markDead = (id, reason) => {
+      if (!deadList.some((d) => d.id === id)) deadList.push({ id, reason });
+    };
 
-    // 1. Vampir saldırısı
+    // 1. Vampir oyları havuzda toplanır, en çok oyu alan kurban olur
+    let vampireTarget = null;
+    if (votes.length > 0) {
+      const tally = {};
+      votes.forEach((id) => {
+        tally[id] = (tally[id] || 0) + 1;
+      });
+      const max = Math.max(...Object.values(tally));
+      const top = Object.keys(tally)
+        .filter((id) => tally[id] === max)
+        .map(Number);
+      const isTie = top.length > 1;
+      vampireTarget = top[Math.floor(Math.random() * top.length)];
+
+      if (votes.length > 1) {
+        const summary = Object.entries(tally)
+          .sort((a, b) => b[1] - a[1])
+          .map(([id, c]) => `${players[id].name} (${c} oy)`)
+          .join(', ');
+        events.push({
+          type: 'info',
+          title: 'Vampirlerin Oylaması',
+          text: isTie
+            ? `Oylar: ${summary}. Beraberlik oldu! En çok oyu alanlar arasından rastgele ${players[vampireTarget].name} seçildi.`
+            : `Oylar: ${summary}. En çok oyu ${players[vampireTarget].name} aldı.`,
+        });
+      }
+    }
+
     if (vampireTarget !== null) {
       const victim = players[vampireTarget];
-      if (doctorTarget !== null && doctorTarget === vampireTarget) {
+      if (protectedIds.includes(vampireTarget)) {
         events.push({
           type: 'saved',
           title: 'Vampir Saldırısı Engellendi!',
           text: `Vampirler bu gece ${victim.name} kişisine saldırdı... Ancak Doktor tam zamanında yetişip onu kurtardı! Kimse ölmedi.`,
         });
       } else {
-        deadList.push({ id: victim.id, reason: 'vampir' });
-        const docText =
-          doctorTarget !== null
-            ? `(Doktor bu gece ${players[doctorTarget].name} kişisini korumuştu fakat saldırı başka yere yapıldı.)`
-            : '';
+        markDead(victim.id, 'vampir');
         events.push({
           type: 'kill',
           title: 'Vampirler Kurban Aldı!',
-          text: `Vampirler bu gece acımasızca saldırdı ve ${victim.name} kişisini öldürdü! ${docText}`,
+          text: `Vampirler bu gece ${victim.name} kişisini öldürdü!`,
         });
       }
     } else {
       events.push({
         type: 'info',
         title: 'Sakin Bir Gece',
-        text: 'Vampirler bu gece kimseye saldırmadı veya anlaşamadı.',
+        text: 'Vampirler bu gece kimseye saldırmadı.',
       });
     }
 
-    // 2. Şerif hamlesi
-    if (sheriffTarget !== null) {
-      const target = players[sheriffTarget];
-      const sheriffPlayer = players.find((p) => p.role === 'serif' && p.alive);
+    // 2. Doktor bilgisi
+    if (docs.length > 0) {
+      const names = docs.map((d) => players[d.targetId].name).join(', ');
+      events.push({
+        type: 'info',
+        title: 'Doktorun Gecesi',
+        text: `Doktor bu gece ${names} kişisini korumaya çalıştı.`,
+      });
+    }
 
-      if (doctorTarget !== null && doctorTarget === sheriffTarget) {
+    // 3. Şerif atışları
+    shots.forEach(({ sheriffId, targetId }) => {
+      const target = players[targetId];
+      const sheriff = players[sheriffId];
+      if (!target || !sheriff) return;
+
+      if (protectedIds.includes(targetId)) {
         events.push({
           type: 'info',
           title: 'Şerif Ateş Etti Ama...',
           text: `Şerif bu gece ${target.name} kişisini vurdu, ancak Doktor onu koruduğu için kurşun işlemedi!`,
         });
       } else if (target.role === 'vampir') {
-        if (!deadList.some((d) => d.id === target.id)) {
-          deadList.push({ id: target.id, reason: 'serif' });
-        }
+        markDead(targetId, 'serif');
         events.push({
           type: 'vampKill',
           title: 'Şerif Tam İsabet Vurdu!',
-          text: `Şerif bu gece silahını çekti ve ${target.name} kişisini vurdu. Vurulan kişi bir VAMPİRDİ! 🧛`,
+          text: `Şerif bu gece ${target.name} kişisini vurdu. Vurulan kişi bir VAMPİRDİ! 🧛`,
         });
       } else {
-        // Masum vuruldu -> Hedef ölür, Şerif intihar eder!
-        if (!deadList.some((d) => d.id === target.id)) {
-          deadList.push({ id: target.id, reason: 'serif' });
-        }
-        if (sheriffPlayer && !deadList.some((d) => d.id === sheriffPlayer.id)) {
-          deadList.push({ id: sheriffPlayer.id, reason: 'suicide' });
-        }
+        markDead(targetId, 'serif');
+        markDead(sheriffId, 'suicide');
         events.push({
           type: 'suicide',
           title: 'Şerifin Trajik Hatası!',
-          text: `Şerif bu gece ${target.name} kişisini vurdu. Fakat ${target.name} masumdu! Şerif (${sheriffPlayer?.name}) bu vicdan azabına dayanamadı ve sabaha karşı intihar etti! 💀`,
+          text: `Şerif bu gece ${target.name} kişisini vurdu. Fakat ${target.name} masumdu! Şerif (${sheriff.name}) bu vicdan azabına dayanamadı ve sabaha karşı intihar etti! 💀`,
         });
       }
-    }
-
-    // Şerifin mermisini düş
-    let updatedPlayers = players.map((p) => {
-      if (p.role === 'serif' && sheriffTarget !== null) {
-        return { ...p, bullets: Math.max(0, p.bullets - 1) };
-      }
-      return p;
     });
 
-    // Ölenleri işaretle
+    // Şeriflerin mermisini düş, ölenleri işaretle
+    const shooterIds = shots.map((x) => x.sheriffId);
     const deadIds = deadList.map((d) => d.id);
-    updatedPlayers = updatedPlayers.map((p) =>
-      deadIds.includes(p.id) ? { ...p, alive: false } : p
-    );
+    const updatedPlayers = players.map((p) => {
+      let next = p;
+      if (shooterIds.includes(p.id)) next = { ...next, bullets: Math.max(0, next.bullets - 1) };
+      if (deadIds.includes(p.id)) next = { ...next, alive: false };
+      return next;
+    });
+
+    const newLast = {};
+    docs.forEach((d) => {
+      newLast[d.doctorId] = d.targetId;
+    });
 
     setPlayers(updatedPlayers);
-    setLastProtected(doctorTarget);
+    setLastProtected(newLast);
     setMorningReport({ events, dead: deadList });
 
-    // Ölenler arasında Avcı var mı?
-    const huntersDied = deadList
-      .map((d) => updatedPlayers[d.id])
-      .filter((p) => p.role === 'avci');
-
-    if (huntersDied.length > 0) {
-      setPendingHunters(huntersDied.map((h) => h.id));
-      setAfterHunterPhase('morning-report');
-    }
+    // Ölenler arasındaki avcılar son hamlelerini yapacak
+    setPendingHunters(
+      deadList.map((d) => updatedPlayers[d.id]).filter((p) => p.role === 'avci').map((p) => p.id)
+    );
 
     setPhase('morning-report');
   };
@@ -388,35 +500,28 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
   const confirmHunterShot = () => {
     if (hunterTarget === null) return;
     const targetPlayer = players[hunterTarget];
-
     const updated = players.map((p) => (p.id === hunterTarget ? { ...p, alive: false } : p));
     setPlayers(updated);
 
-    // Eğer vurulan da bir avcıysa zincirleme ekle
-    if (targetPlayer.role === 'avci') {
-      setPendingHunters((prev) => [...prev, targetPlayer.id]);
-    }
-
-    // Başka bekleyen avcı var mı?
-    if (pendingHunters.length > 0) {
-      const nextHunter = pendingHunters[0];
-      setCurrentHunterId(nextHunter);
-      setPendingHunters((prev) => prev.slice(1));
+    // Vurulan da avcıysa sıraya eklenir, bekleyen başka avcılar da sırayla vurur
+    const queue = [...pendingHunters, ...(targetPlayer.role === 'avci' ? [targetPlayer.id] : [])];
+    if (queue.length > 0) {
+      setCurrentHunterId(queue[0]);
+      setPendingHunters(queue.slice(1));
       setHunterTarget(null);
       return;
     }
 
-    // Kazanan kontrolü
     const w = checkWinner(updated);
     if (w) {
       endGame(w);
       return;
     }
 
-    if (afterHunterPhase === 'morning-report') {
+    if (afterHunterPhase === 'day') {
+      setVoteTarget(null);
       setPhase('day');
     } else {
-      // Gündüz asılmasından sonraki avcı hamlesi -> geceye geçiş
       setNightNum((prev) => prev + 1);
       startNight();
     }
@@ -438,8 +543,8 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
     setPlayers(updated);
 
     // Deli asıldıysa direkt kazanır
-    if (victim.role === 'deli') {
-      endGame('deli');
+    if (victim.role === 'saklaban') {
+      endGame('saklaban');
       return;
     }
 
@@ -713,24 +818,49 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
 
           {/* KURALLAR SEKMESİ */}
           {setupTab === 'rules' && (
-            <div className="flex-1 overflow-y-auto mb-4 space-y-3">
-              {VAMPIRE_RULES.map((rule, i) => (
-                <div
-                  key={i}
-                  className={`nb-box ${rule.color} p-3.5 flex gap-3 items-start ${
-                    i % 2 === 0 ? '-rotate-[0.5deg]' : 'rotate-[0.5deg]'
-                  }`}
-                >
-                  <span className="shrink-0 w-7 h-7 bg-ink text-paper rounded-lg font-display text-sm flex items-center justify-center">
-                    {i + 1}
-                  </span>
-                  <div>
-                    <h3 className="font-display text-sm leading-tight">{rule.title}</h3>
-                    <p className="text-xs font-semibold leading-snug mt-1 text-ink/85">
-                      {rule.text}
-                    </p>
-                  </div>
-                </div>
+            <div className="flex-1 mb-4 space-y-5">
+              {RULE_CATEGORIES.map((cat) => (
+                <section key={cat.id} className="space-y-2.5">
+                  <h3
+                    className={`${cat.color} nb-border nb-shadow-sm rounded-lg px-3 py-1.5 font-display text-sm inline-flex items-center gap-2`}
+                  >
+                    <span>{cat.emoji}</span>
+                    {cat.title}
+                  </h3>
+
+                  {cat.roles
+                    ? ROLE_ORDER.map((roleKey) => {
+                        const r = ROLES[roleKey];
+                        return (
+                          <div key={roleKey} className="bg-paper nb-border rounded-xl p-3 flex gap-3">
+                            <div
+                              className={`${r.color} nb-border rounded-lg w-11 h-11 shrink-0 flex items-center justify-center text-2xl`}
+                            >
+                              {r.emoji}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <h4 className="font-display text-sm">{r.name}</h4>
+                                <span className="text-[10px] font-bold bg-ink text-paper rounded px-1.5 py-0.5">
+                                  {TEAM_LABELS[r.team]}
+                                </span>
+                              </div>
+                              <p className="text-xs font-semibold leading-snug mt-1 text-ink/85">
+                                {r.detail}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })
+                    : cat.items.map((item) => (
+                        <div key={item.title} className="bg-paper nb-border rounded-xl p-3">
+                          <h4 className="font-display text-sm">{item.title}</h4>
+                          <p className="text-xs font-semibold leading-snug mt-1 text-ink/85">
+                            {item.text}
+                          </p>
+                        </div>
+                      ))}
+                </section>
               ))}
             </div>
           )}
@@ -743,9 +873,10 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
           )}
 
           {/* Başlat Butonu */}
-          <button
-            onClick={startGame}
+          <ConfirmButton
+            onConfirm={startGame}
             disabled={!!setupError}
+            confirmText="Roller ayarlandı mı? Tekrar dokun"
             className="nb-btn bg-pop-pink w-full py-4 text-base flex items-center justify-center gap-2"
           >
             {n < MIN_PLAYERS ? (
@@ -756,7 +887,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                 Oyunu Başlat ({n} Oyuncu)
               </>
             )}
-          </button>
+          </ConfirmButton>
         </div>
       )}
 
@@ -882,9 +1013,10 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
               </div>
             </div>
 
-            <button
-              onClick={nextReveal}
+            <ConfirmButton
+              onConfirm={nextReveal}
               disabled={!hasSeen}
+              confirmText="Rolünü gördün mü? Tekrar dokun"
               className="nb-btn bg-pop-yellow w-full py-4 text-base flex items-center justify-center gap-2"
             >
               {!hasSeen ? (
@@ -898,7 +1030,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                   Herkes Gördü, Geceye Başla! <ArrowRight className="w-5 h-5" strokeWidth={3} />
                 </>
               )}
-            </button>
+            </ConfirmButton>
           </div>
         );
       })()}
@@ -933,13 +1065,14 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
             </div>
           </div>
 
-          <button
-            onClick={startNight}
+          <ConfirmButton
+            onConfirm={startNight}
+            confirmText="Herkes hazır mı? Tekrar dokun"
             className="nb-btn bg-pop-purple text-paper w-full py-4 text-base flex items-center justify-center gap-2"
           >
             <Moon className="w-5 h-5" strokeWidth={3} />
             İlk Geceyi Başlat
-          </button>
+          </ConfirmButton>
         </div>
       )}
 
@@ -954,6 +1087,10 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
         const isSeer = p.role === 'gozcu';
         const isSheriff = p.role === 'serif';
         const otherVampires = players.filter((x) => x.role === 'vampir' && x.id !== p.id);
+        const needsPick =
+          (isVamp && currentPick === null) ||
+          (isDoc && currentPick === null) ||
+          (isSeer && lookoutInspectTarget === null);
 
         return (
           <div className="flex-1 flex flex-col justify-between">
@@ -994,21 +1131,21 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
             <div className="my-auto py-4">
               {!isPlayerCardOpen ? (
                 <div className="text-center space-y-4">
-                  <button
-                    type="button"
-                    onClick={() => setIsPlayerCardOpen(true)}
+                  <ConfirmButton
+                    onConfirm={() => setIsPlayerCardOpen(true)}
+                    confirmText={`Gerçekten ${p.name} misin? Tekrar dokun`}
                     className="nb-btn bg-pop-yellow w-full max-w-[280px] mx-auto py-5 text-base flex flex-col items-center justify-center gap-1.5"
                   >
                     <Fingerprint className="w-8 h-8" strokeWidth={2.5} />
                     <span>Ben {p.name}, Ekranı Aç</span>
-                  </button>
+                  </ConfirmButton>
                   <p className="text-[11px] font-bold text-ink/50">
                     Gizliliğin için etrafındakilere çaktırma!
                   </p>
                 </div>
               ) : (
                 <div className="animate-nb-pop space-y-4">
-                  {/* KÖYLÜ / AVCI / DELİ (Gece hamlesi olmayanlar) */}
+                  {/* KÖYLÜ / AVCI / ŞAKLABAN (Gece hamlesi olmayanlar) */}
                   {!isVamp && !isDoc && !isSeer && !isSheriff && (
                     <div className={`nb-box ${role.color} p-5 text-center`}>
                       <span className="text-5xl block mb-2">{role.emoji}</span>
@@ -1035,26 +1172,33 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                         </div>
                       </div>
 
-                      {vampireTarget !== null && (
-                        <div className="bg-ink text-paper rounded-xl p-2.5 text-xs font-bold mb-3">
-                          Önceki vampirin seçtiği kurban:{' '}
-                          <span className="text-pop-yellow">{players[vampireTarget]?.name}</span>
+                      {vampireVotes.length > 0 && (
+                        <div className="bg-ink text-paper rounded-xl p-2.5 text-xs font-bold mb-3 space-y-1">
+                          <p className="opacity-70 uppercase text-[10px]">
+                            Ortaklarının oyları (sadece görebilirsin)
+                          </p>
+                          {vampireVotes.map((v, i) => (
+                            <p key={i}>
+                              {players[v.voterId].name} →{' '}
+                              <span className="text-pop-yellow">{players[v.targetId].name}</span>
+                            </p>
+                          ))}
                         </div>
                       )}
 
                       <p className="text-xs font-bold mb-2 text-paper">
-                        Kimi avlamak istiyorsunuz?
+                        Senin oyun kime? (En çok oyu alan ölür)
                       </p>
-                      <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+                      <div className="grid grid-cols-2 gap-2">
                         {alivePlayers
                           .filter((target) => target.role !== 'vampir')
                           .map((target) => (
                             <button
                               key={target.id}
                               type="button"
-                              onClick={() => setVampireTarget(target.id)}
+                              onClick={() => setCurrentPick(target.id)}
                               className={`nb-border rounded-xl p-2 text-xs font-bold text-ink cursor-pointer transition-all ${
-                                vampireTarget === target.id
+                                currentPick === target.id
                                   ? 'bg-pop-yellow translate-x-[2px] translate-y-[2px]'
                                   : 'bg-paper hover:bg-slate-100'
                               }`}
@@ -1079,25 +1223,25 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                         </div>
                       </div>
 
-                      {lastProtected !== null && (
+                      {lastProtected[p.id] !== undefined && players[lastProtected[p.id]]?.alive && (
                         <p className="text-[11px] font-bold text-pop-red mb-2 bg-paper nb-border rounded-lg p-1.5">
-                          ⚠ {players[lastProtected]?.name} dün gece korundu, bu gece korunamaz.
+                          ⚠ {players[lastProtected[p.id]].name} dün gece korundu, bu gece korunamaz.
                         </p>
                       )}
 
-                      <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+                      <div className="grid grid-cols-2 gap-2">
                         {alivePlayers.map((target) => {
-                          const disabled = target.id === lastProtected;
+                          const disabled = target.id === lastProtected.narrator[p.id];
                           return (
                             <button
                               key={target.id}
                               type="button"
                               disabled={disabled}
-                              onClick={() => setDoctorTarget(target.id)}
+                              onClick={() => setCurrentPick(target.id)}
                               className={`nb-border rounded-xl p-2 text-xs font-bold text-ink transition-all ${
                                 disabled
                                   ? 'opacity-40 cursor-not-allowed bg-slate-200'
-                                  : doctorTarget === target.id
+                                  : currentPick === target.id
                                   ? 'bg-pop-yellow translate-x-[2px] translate-y-[2px] cursor-pointer'
                                   : 'bg-paper hover:bg-slate-100 cursor-pointer'
                               }`}
@@ -1124,7 +1268,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                       </div>
 
                       {lookoutInspectTarget === null ? (
-                        <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+                        <div className="grid grid-cols-2 gap-2">
                           {alivePlayers
                             .filter((target) => target.id !== p.id)
                             .map((target) => (
@@ -1152,15 +1296,8 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                           <h4 className="font-display text-2xl mt-1">
                             {players[lookoutInspectTarget].role === 'vampir'
                               ? 'VAMPİR! 🧛'
-                              : 'MASUM (Köylü) 🧑‍🌾'}
+                              : 'MASUM 🧑‍🌾'}
                           </h4>
-                          <button
-                            type="button"
-                            onClick={() => setLookoutInspectTarget(null)}
-                            className="mt-2 text-[10px] font-bold underline cursor-pointer"
-                          >
-                            Başkasını seç
-                          </button>
                         </div>
                       )}
                     </div>
@@ -1191,23 +1328,23 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                           <div className="space-y-2">
                             <button
                               type="button"
-                              onClick={() => setSheriffTarget(null)}
+                              onClick={() => setCurrentPick(null)}
                               className={`w-full nb-border rounded-xl p-2 text-xs font-bold cursor-pointer ${
-                                sheriffTarget === null ? 'bg-pop-green' : 'bg-paper'
+                                currentPick === null ? 'bg-pop-green' : 'bg-paper'
                               }`}
                             >
                               ✕ Bu Gece Ateş Etme (Pas Geç)
                             </button>
-                            <div className="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto">
+                            <div className="grid grid-cols-2 gap-2">
                               {alivePlayers
                                 .filter((target) => target.id !== p.id)
                                 .map((target) => (
                                   <button
                                     key={target.id}
                                     type="button"
-                                    onClick={() => setSheriffTarget(target.id)}
+                                    onClick={() => setCurrentPick(target.id)}
                                     className={`nb-border rounded-xl p-2 text-xs font-bold cursor-pointer ${
-                                      sheriffTarget === target.id
+                                      currentPick === target.id
                                         ? 'bg-pop-red text-paper'
                                         : 'bg-paper'
                                     }`}
@@ -1228,18 +1365,21 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
             {/* İlerle Butonu */}
             <div>
               {isPlayerCardOpen && (
-                <button
-                  type="button"
-                  onClick={advanceNightPlayer}
+                <ConfirmButton
+                  onConfirm={advanceNightPlayer}
+                  disabled={needsPick}
+                  confirmText="Emin misin? Tekrar dokun"
                   className="nb-btn bg-pop-green w-full py-4 text-base flex items-center justify-center gap-2"
                 >
                   <span>
-                    {nightTurnIndex + 1 < alivePlayers.length
+                    {needsPick
+                      ? 'Önce seçimini yap'
+                      : nightTurnIndex + 1 < alivePlayers.length
                       ? 'Tamam, Sıradaki Oyuncuya Ver'
                       : 'Son Oyuncuyum, Geceyi Bitir!'}
                   </span>
-                  <ArrowRight className="w-5 h-5" strokeWidth={3} />
-                </button>
+                  {!needsPick && <ArrowRight className="w-5 h-5" strokeWidth={3} />}
+                </ConfirmButton>
               )}
             </div>
           </div>
@@ -1278,7 +1418,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                     “Vampirler uyansın! Kimi avlamak istiyorsunuz?”
                   </h3>
                 </div>
-                <div className="grid grid-cols-2 gap-2 max-h-60 overflow-y-auto">
+                <div className="grid grid-cols-2 gap-2">
                   {alivePlayers
                     .filter((p) => p.role !== 'vampir')
                     .map((target) => (
@@ -1305,15 +1445,15 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                     “Vampirler uyusun... Doktor uyansın! Kimi korumak istiyorsun?”
                   </h3>
                 </div>
-                <div className="grid grid-cols-2 gap-2 max-h-60 overflow-y-auto">
+                <div className="grid grid-cols-2 gap-2">
                   {alivePlayers.map((target) => (
                     <button
                       key={target.id}
                       type="button"
-                      disabled={target.id === lastProtected}
+                      disabled={target.id === lastProtected.narrator}
                       onClick={() => setDoctorTarget(target.id)}
                       className={`nb-border rounded-xl p-2.5 text-xs font-bold cursor-pointer ${
-                        target.id === lastProtected
+                        target.id === lastProtected.narrator
                           ? 'opacity-40 cursor-not-allowed bg-slate-200'
                           : doctorTarget === target.id
                           ? 'bg-pop-yellow'
@@ -1335,7 +1475,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                     “Doktor uyusun... Gözcü uyansın! Kimin kimliğini görmek istiyorsun?”
                   </h3>
                 </div>
-                <div className="grid grid-cols-2 gap-2 max-h-60 overflow-y-auto">
+                <div className="grid grid-cols-2 gap-2">
                   {alivePlayers.map((target) => (
                     <button
                       key={target.id}
@@ -1388,7 +1528,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                 >
                   ✕ Ateş Etmedi (Pas Geçti)
                 </button>
-                <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+                <div className="grid grid-cols-2 gap-2">
                   {alivePlayers.map((target) => (
                     <button
                       key={target.id}
@@ -1417,14 +1557,14 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                 <ArrowRight className="w-5 h-5" strokeWidth={3} />
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={resolveNight}
+              <ConfirmButton
+                onConfirm={resolveNarratorNight}
+                confirmText="Seçimler tamam mı? Tekrar dokun"
                 className="nb-btn bg-pop-green w-full py-4 text-base flex items-center justify-center gap-2"
               >
                 <Sun className="w-5 h-5" strokeWidth={3} />
                 <span>Geceyi Bitir, Sabahı Başlat</span>
-              </button>
+              </ConfirmButton>
             )}
           </div>
         </div>
@@ -1520,7 +1660,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
 
               <div className="text-left">
                 <p className="font-display text-sm mb-2">KİMİ YANINDA ÖLÜME GÖTÜRMEK İSTERSİN?</p>
-                <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+                <div className="grid grid-cols-2 gap-2">
                   {alivePlayers
                     .filter((p) => p.id !== hunter?.id)
                     .map((target) => (
@@ -1541,9 +1681,10 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
               </div>
             </div>
 
-            <button
-              onClick={confirmHunterShot}
+            <ConfirmButton
+              onConfirm={confirmHunterShot}
               disabled={hunterTarget === null}
+              confirmText="Emin misin? Tekrar dokun"
               className="nb-btn bg-pop-red text-paper w-full py-4 text-base flex items-center justify-center gap-2"
             >
               <Skull className="w-5 h-5" />
@@ -1552,7 +1693,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                   ? 'Hedef Seçin'
                   : `${players[hunterTarget]?.name} Kişisini Vur!`}
               </span>
-            </button>
+            </ConfirmButton>
           </div>
         );
       })()}
@@ -1585,7 +1726,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                 <span className="font-display text-xs">OYLAMA SONUCU: KİM ASILACAK?</span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+              <div className="grid grid-cols-2 gap-2">
                 {alivePlayers.map((p) => (
                   <button
                     key={p.id}
@@ -1632,9 +1773,10 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
             )}
           </div>
 
-          <button
-            onClick={confirmVote}
+          <ConfirmButton
+            onConfirm={confirmVote}
             disabled={voteTarget === null}
+            confirmText="Oylama kesin mi? Tekrar dokun"
             className="nb-btn bg-pop-red text-paper w-full py-4 text-base mt-4 flex items-center justify-center gap-2"
           >
             {voteTarget === null
@@ -1642,7 +1784,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
               : voteTarget === 'none'
               ? 'Geceye Geç'
               : `${players[voteTarget]?.name} Kişisini As!`}
-          </button>
+          </ConfirmButton>
         </div>
       )}
 
@@ -1663,11 +1805,11 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
             color: 'bg-pop-red',
             desc: 'Vampirlerin sayısı yaşayan köylüleri aştı. Köy karanlığa gömüldü!',
           },
-          deli: {
-            title: 'DELİ KAZANDI!',
-            emoji: '🤪',
+          saklaban: {
+            title: 'ŞAKLABAN KAZANDI!',
+            emoji: '🤡',
             color: 'bg-pop-yellow',
-            desc: 'Köy halkı oyuna geldi ve Deliyi astı! Deli tek başına kazandı!',
+            desc: 'Köy halkı oyuna geldi ve Şaklabanı astı! Şaklaban tek başına kazandı!',
           },
         }[winner];
 
@@ -1708,13 +1850,14 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
             </div>
 
             <div className="space-y-3 pt-4">
-              <button
-                onClick={startGame}
+              <ConfirmButton
+                onConfirm={startGame}
+                confirmText="Yeni oyun başlasın mı? Tekrar dokun"
                 className="nb-btn bg-pop-pink w-full py-4 text-base flex items-center justify-center gap-2"
               >
                 <RotateCcw className="w-5 h-5" strokeWidth={3} />
                 Aynı Kadroyla Yeni Oyun
-              </button>
+              </ConfirmButton>
               <button
                 onClick={() => setPhase('setup')}
                 className="nb-btn bg-paper w-full py-3 text-xs flex items-center justify-center gap-2"
