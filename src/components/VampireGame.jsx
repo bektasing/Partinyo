@@ -22,6 +22,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import ConfirmDialog from './ConfirmDialog';
 import {
   ROLES,
   ROLE_ORDER,
@@ -107,6 +108,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
   const [narratorMode, setNarratorMode] = useState(false); // default: false (anlatıcısız / elden ele)
   const [newPlayerName, setNewPlayerName] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
 
   // Özelleştirilebilir rol sayıları
   const [customRoles, setCustomRoles] = useState(() => {
@@ -570,10 +572,14 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
 
   const handleBack = () => {
     if (phase === 'setup') return onBack();
-    if (phase === 'gameover' || window.confirm('Oyunu bitirip kuruluma dönmek istiyor musunuz?')) {
+    if (phase === 'gameover') {
       setPhase('setup');
+      return undefined;
     }
+    setShowExitConfirm(true);
+    return undefined;
   };
+
 
   // Parmak kalkınca kartı kapat
   useEffect(() => {
@@ -1855,6 +1861,18 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
           </div>
         );
       })()}
+
+      <ConfirmDialog
+        open={showExitConfirm}
+        title="Oyundan çıkılsın mı?"
+        message="Devam eden oyun silinir ve kuruluma dönersin."
+        confirmLabel="Evet, çık"
+        onConfirm={() => {
+          setShowExitConfirm(false);
+          setPhase('setup');
+        }}
+        onCancel={() => setShowExitConfirm(false)}
+      />
     </div>
   );
 }

@@ -14,6 +14,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import ConfirmDialog from './ConfirmDialog';
 import { IMPOSTER_WORDS } from '../data/imposterWords';
 
 // Oyuncu rozetleri için sırayla dönen renkler
@@ -65,6 +66,7 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
   const [phase, setPhase] = useState('setup');
   const [newPlayerName, setNewPlayerName] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [setupTab, setSetupTab] = useState('players'); // 'players' | 'rules'
 
   // Tur durumu
@@ -183,7 +185,11 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
       {/* Üst Bar */}
       <header className="flex items-center justify-between mb-6">
         <button
-          onClick={phase === 'setup' ? onBack : () => setPhase('setup')}
+          onClick={() => {
+            if (phase === 'setup') onBack();
+            else if (phase === 'revealed') setPhase('setup');
+            else setShowExitConfirm(true);
+          }}
           className="nb-btn bg-paper px-3 py-2 text-xs flex items-center gap-1.5"
         >
           <ArrowLeft className="w-4 h-4" strokeWidth={3} />
@@ -557,6 +563,18 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={showExitConfirm}
+        title="Oyundan çıkılsın mı?"
+        message="Devam eden tur silinir ve kuruluma dönersin."
+        confirmLabel="Evet, çık"
+        onConfirm={() => {
+          setShowExitConfirm(false);
+          setPhase('setup');
+        }}
+        onCancel={() => setShowExitConfirm(false)}
+      />
     </div>
   );
 }
