@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Users, Smartphone, ArrowRight, Lock, Drama, Ban, Hand, Moon } from 'lucide-react';
 import ImposterGame from './components/ImposterGame';
 import VampireGame from './components/VampireGame';
+import TabooGame from './components/TabooGame';
 
 const GAMES = [
   {
@@ -30,11 +31,12 @@ const GAMES = [
   },
   {
     id: 'yasakli-kelime',
-    title: 'Yasaklı Kelime',
-    description: 'Yasaklı kelimeleri kullanmadan takımına anlat.',
+    title: 'Tabu',
+    description:
+      '5 yasaklı kelimeyi kullanmadan hedef kelimeyi takımına anlat! Rakip gözcü tetikte, süre işliyor.',
     players: '4+ Kişi',
     device: 'Tek Telefon',
-    available: false,
+    available: true,
     color: 'bg-pop-blue',
     icon: Ban,
     tilt: '-rotate-1',
@@ -95,6 +97,7 @@ export default function App() {
       localStorage.removeItem('oyun_gecesi_active_game');
       localStorage.removeItem('oyun_gecesi_vampire_state');
       localStorage.removeItem('oyun_gecesi_imposter_state');
+      localStorage.removeItem('oyun_gecesi_taboo_state');
     } catch {}
     setActiveGame(null);
   };
@@ -112,6 +115,16 @@ export default function App() {
   if (activeGame === 'vampir-koylu') {
     return (
       <VampireGame
+        onBack={handleBackToLobby}
+        savedPlayers={savedPlayers}
+        setSavedPlayers={setSavedPlayers}
+      />
+    );
+  }
+
+  if (activeGame === 'yasakli-kelime') {
+    return (
+      <TabooGame
         onBack={handleBackToLobby}
         savedPlayers={savedPlayers}
         setSavedPlayers={setSavedPlayers}
