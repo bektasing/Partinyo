@@ -92,7 +92,9 @@ export default function TabooGame({ onBack, savedPlayers, setSavedPlayers }) {
 
   // Deste ve Aktif Tur Durumu
   const [deck, setDeck] = useState(() =>
-    Array.isArray(init.deck) && init.deck.length > 0 ? init.deck : shuffleArray(TABOO_CARDS)
+    Array.isArray(init.deck) && init.deck.length >= TABOO_CARDS.length
+      ? init.deck
+      : shuffleArray(TABOO_CARDS)
   );
   const [cardCursor, setCardCursor] = useState(init.cardCursor ?? 0);
   const [timeLeft, setTimeLeft] = useState(init.timeLeft ?? 60);
@@ -926,8 +928,7 @@ export default function TabooGame({ onBack, savedPlayers, setSavedPlayers }) {
             onClick={startNewGame}
             className="w-full nb-btn bg-pop-green py-3.5 text-base tracking-wide flex items-center justify-center gap-2"
           >
-            <Sparkles className="w-5 h-5" strokeWidth={2.5} /> OYUNU BAŞLAT ({TABOO_CARDS.length}{' '}
-            KART)
+            <Sparkles className="w-5 h-5" strokeWidth={2.5} /> OYUNU BAŞLAT
           </button>
         </div>
 
