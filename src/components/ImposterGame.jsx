@@ -16,6 +16,7 @@ import {
 import confetti from 'canvas-confetti';
 import ConfirmDialog from './ConfirmDialog';
 import ConfirmButton from './ConfirmButton';
+import { useBrowserGuard, FullscreenButton } from './BrowserGuard';
 import { IMPOSTER_WORDS } from '../data/imposterWords';
 
 // Oyuncu rozetleri için sırayla dönen renkler
@@ -37,12 +38,12 @@ const RULES = [
   },
   {
     title: 'Telefonu dolaştır',
-    text: 'Ekranda adı yazan kişi telefonu alır, kimseye göstermeden karta basılı tutar ve kartını görür.',
+    text: 'Ekranda adı yazan kişi telefonu alır, çift doğrulama ile ekranı açıp karta basılı tutar.',
     color: 'bg-pop-blue',
   },
   {
     title: 'Kelime ya da imposter',
-    text: 'Herkes aynı gizli kelimeyi görür. Sadece 1 kişi imposter olur ve kelime yerine tek kelimelik bir ipucu görür.',
+    text: 'Herkes aynı gizli kelimeyi görür. Sadece 1 kişi imposter olur ve tek kelimelik ipucu görür.',
     color: 'bg-pop-green',
   },
   {
@@ -52,12 +53,12 @@ const RULES = [
   },
   {
     title: 'İmposter’ı bul',
-    text: 'Masumlar kelimeyi çok belli etmeden imposter’ı yakalamaya, imposter ise bilmediğini belli etmemeye çalışır.',
+    text: 'Masumlar kelimeyi çok belli etmeden imposter’ı yakalamaya, imposter ise gizlenmeye çalışır.',
     color: 'bg-pop-purple',
   },
   {
     title: 'Kararı verin',
-    text: 'Kimin imposter olduğuna kendi aranızda karar verin, sonra “İmposter’ı Göster” tuşuna basıp gerçeği öğrenin!',
+    text: 'Kimin imposter olduğuna kendi aranızda karar verin, sonra “İmposter’ı Göster” tuşuna basın!',
     color: 'bg-pop-pink',
   },
 ];
@@ -91,6 +92,15 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
   const [hasSeenCurrentCard, setHasSeenCurrentCard] = useState(() => savedInitialState?.hasSeenCurrentCard || false);
   const [startingPlayerIndex, setStartingPlayerIndex] = useState(() => savedInitialState?.startingPlayerIndex || 0);
   const [usedWordIndices, setUsedWordIndices] = useState(() => savedInitialState?.usedWordIndices || []);
+
+  const handleBackNavigation = () => {
+    if (phase === 'setup') onBack();
+    else if (phase === 'revealed') setPhase('setup');
+    else setShowExitConfirm(true);
+  };
+
+  // Sayfa kaydırmasını kilitle ve tarayıcı geri tuşunu yakala
+  useBrowserGuard(handleBackNavigation);
 
   // Oyun durumunu localStorage'a kaydet (yenilemede kaybolmasın)
   useEffect(() => {
@@ -241,31 +251,30 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
   const isCurrentPlayerImposter = currentTurnIndex === imposterIndex;
 
   return (
-    <div className="min-h-dvh max-w-md mx-auto px-5 py-6 flex flex-col">
+    <div className="h-dvh max-h-dvh w-full max-w-md mx-auto px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col overflow-hidden">
       {/* Üst Bar */}
-      <header className="flex items-center justify-between mb-6">
+      <header className="shrink-0 flex items-center justify-between mb-3">
         <button
-          onClick={() => {
-            if (phase === 'setup') onBack();
-            else if (phase === 'revealed') setPhase('setup');
-            else setShowExitConfirm(true);
-          }}
+          onClick={handleBackNavigation}
           className="nb-btn bg-paper px-3 py-2 text-xs flex items-center gap-1.5"
         >
           <ArrowLeft className="w-4 h-4" strokeWidth={3} />
           {phase === 'setup' ? 'Lobi' : 'Kurulum'}
         </button>
 
-        <div className="bg-pop-pink nb-border nb-shadow-sm rounded-lg px-3 py-1.5 font-display text-sm rotate-2">
-          İMPOSTER KİM?
+        <div className="flex items-center gap-2">
+          <FullscreenButton />
+          <div className="bg-pop-pink nb-border nb-shadow-sm rounded-lg px-3 py-1.5 font-display text-xs sm:text-sm rotate-1">
+            İMPOSTER KİM?
+          </div>
         </div>
       </header>
 
       {/* ============ 1. KURULUM ============ */}
       {phase === 'setup' && (
-        <div className="flex-1 flex flex-col">
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           {/* Sekmeler */}
-          <div className="grid grid-cols-2 gap-3 mb-6">
+          <div className="shrink-0 grid grid-cols-2 gap-2.5 mb-3">
             {[
               { id: 'players', label: 'Oyuncular', icon: Users },
               { id: 'rules', label: 'Kurallar', icon: BookOpen },
@@ -277,9 +286,9 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
                   key={tab.id}
                   type="button"
                   onClick={() => setSetupTab(tab.id)}
-                  className={`nb-border rounded-xl py-3 font-display text-sm uppercase flex items-center justify-center gap-2 cursor-pointer transition-all ${
+                  className={`nb-border rounded-xl py-2.5 font-display text-xs sm:text-sm uppercase flex items-center justify-center gap-2 cursor-pointer transition-all ${
                     active
-                      ? 'bg-pop-yellow translate-x-[3px] translate-y-[3px]'
+                      ? 'bg-pop-yellow translate-x-[2px] translate-y-[2px]'
                       : 'bg-paper nb-shadow-sm hover:bg-pop-yellow/40'
                   }`}
                 >
@@ -291,99 +300,100 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
           </div>
 
           {setupTab === 'players' ? (
-          <>
-          {/* Oyuncu Ekleme */}
-          <form onSubmit={addPlayer} className="flex gap-3 mb-3">
-            <input
-              type="text"
-              value={newPlayerName}
-              onChange={(e) => setNewPlayerName(e.target.value)}
-              placeholder="Oyuncu adı..."
-              maxLength={20}
-              className="flex-1 min-w-0 bg-paper nb-border nb-shadow-sm rounded-xl px-4 py-3 text-base font-bold placeholder:text-ink/40 focus:outline-none focus:bg-pop-yellow/30"
-            />
-            <button
-              type="submit"
-              disabled={savedPlayers.length >= 10 || !newPlayerName.trim()}
-              className="nb-btn bg-pop-green px-4 flex items-center justify-center shrink-0"
-              aria-label="Oyuncu ekle"
-            >
-              <Plus className="w-6 h-6" strokeWidth={3.5} />
-            </button>
-          </form>
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+              {/* Oyuncu Ekleme */}
+              <form onSubmit={addPlayer} className="shrink-0 flex gap-2.5 mb-2.5">
+                <input
+                  type="text"
+                  value={newPlayerName}
+                  onChange={(e) => setNewPlayerName(e.target.value)}
+                  placeholder="Oyuncu adı..."
+                  maxLength={20}
+                  className="flex-1 min-w-0 bg-paper nb-border nb-shadow-sm rounded-xl px-3.5 py-2.5 text-base font-bold placeholder:text-ink/40 focus:outline-none focus:bg-pop-yellow/30"
+                />
+                <button
+                  type="submit"
+                  disabled={savedPlayers.length >= 10 || !newPlayerName.trim()}
+                  className="nb-btn bg-pop-green px-4 flex items-center justify-center shrink-0"
+                  aria-label="Oyuncu ekle"
+                >
+                  <Plus className="w-6 h-6" strokeWidth={3.5} />
+                </button>
+              </form>
 
-          {errorMsg && (
-            <div className="mb-3 bg-pop-red text-paper nb-border rounded-lg px-3 py-2 text-sm font-bold animate-nb-pop">
-              ⚠ {errorMsg}
-            </div>
-          )}
+              {errorMsg && (
+                <div className="shrink-0 mb-2 bg-pop-red text-paper nb-border rounded-lg px-3 py-1.5 text-xs font-bold animate-nb-pop">
+                  ⚠ {errorMsg}
+                </div>
+              )}
 
-          {/* Liste Başlığı */}
-          <div className="flex items-center justify-between mt-3 mb-3">
-            <span className="font-display text-base flex items-center gap-2">
-              <Users className="w-5 h-5" strokeWidth={3} />
-              OYUNCULAR
-            </span>
-            <span
-              className={`nb-border rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                savedPlayers.length > 10 ? 'bg-pop-red text-paper' : savedPlayers.length >= 3 ? 'bg-pop-green' : 'bg-paper'
-              }`}
-            >
-              {savedPlayers.length}/10
-            </span>
-          </div>
-
-          {/* Oyuncu Listesi */}
-          <div className="flex-1 mb-6">
-            {savedPlayers.length === 0 ? (
-              <div className="border-3 border-dashed border-ink rounded-2xl py-10 text-center bg-paper/60">
-                <div className="text-4xl mb-2">👥</div>
-                <p className="font-bold">Henüz kimse yok</p>
-                <p className="text-sm font-medium text-ink/60">En az 3 kişi ekle</p>
+              {/* Liste Başlığı */}
+              <div className="shrink-0 flex items-center justify-between mb-2">
+                <span className="font-display text-sm flex items-center gap-1.5">
+                  <Users className="w-4 h-4" strokeWidth={3} />
+                  OYUNCULAR
+                </span>
+                <span
+                  className={`nb-border rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                    savedPlayers.length > 10
+                      ? 'bg-pop-red text-paper'
+                      : savedPlayers.length >= 3
+                      ? 'bg-pop-green'
+                      : 'bg-paper'
+                  }`}
+                >
+                  {savedPlayers.length}/10
+                </span>
               </div>
-            ) : (
-              <ul className="flex flex-wrap gap-2.5">
-                {savedPlayers.map((player, index) => (
-                  <li
-                    key={player}
-                    className={`animate-nb-pop flex items-center gap-2 ${
-                      PLAYER_COLORS[index % PLAYER_COLORS.length]
-                    } nb-border nb-shadow-sm rounded-xl pl-2 pr-1 py-1`}
-                  >
-                    <span className="w-6 h-6 bg-ink text-paper rounded-md text-xs font-bold flex items-center justify-center">
-                      {index + 1}
-                    </span>
-                    <span className="font-bold text-base max-w-[9rem] truncate">{player}</span>
-                    <button
-                      onClick={() => removePlayer(index)}
-                      className="w-7 h-7 rounded-md hover:bg-ink hover:text-paper flex items-center justify-center cursor-pointer transition-colors"
-                      aria-label={`${player} oyuncusunu sil`}
-                    >
-                      <X className="w-4 h-4" strokeWidth={3} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
 
-          </>
+              {/* Oyuncu Listesi */}
+              <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar mb-3">
+                {savedPlayers.length === 0 ? (
+                  <div className="h-full max-h-48 border-3 border-dashed border-ink rounded-2xl flex flex-col items-center justify-center text-center bg-paper/60 p-4">
+                    <div className="text-3xl mb-1">👥</div>
+                    <p className="font-bold text-sm">Henüz kimse yok</p>
+                    <p className="text-xs font-medium text-ink/60">En az 3 kişi ekle</p>
+                  </div>
+                ) : (
+                  <ul className="flex flex-wrap gap-2 pb-1">
+                    {savedPlayers.map((player, index) => (
+                      <li
+                        key={player}
+                        className={`animate-nb-pop flex items-center gap-1.5 ${
+                          PLAYER_COLORS[index % PLAYER_COLORS.length]
+                        } nb-border nb-shadow-sm rounded-xl pl-2 pr-1 py-1`}
+                      >
+                        <span className="w-5 h-5 bg-ink text-paper rounded-md text-xs font-bold flex items-center justify-center">
+                          {index + 1}
+                        </span>
+                        <span className="font-bold text-sm max-w-[8.5rem] truncate">{player}</span>
+                        <button
+                          onClick={() => removePlayer(index)}
+                          className="w-6 h-6 rounded-md hover:bg-ink hover:text-paper flex items-center justify-center cursor-pointer transition-colors"
+                          aria-label={`${player} oyuncusunu sil`}
+                        >
+                          <X className="w-3.5 h-3.5" strokeWidth={3} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
           ) : (
             /* Kurallar */
-            <div className="flex-1 mb-6 space-y-3">
+            <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar mb-3 space-y-2 pr-0.5">
               {RULES.map((rule, i) => (
                 <div
                   key={i}
-                  className={`nb-box ${rule.color} p-4 flex gap-3 items-start ${
-                    i % 2 === 0 ? '-rotate-[0.5deg]' : 'rotate-[0.5deg]'
-                  }`}
+                  className={`nb-box ${rule.color} p-2.5 flex gap-2.5 items-start`}
                 >
-                  <span className="shrink-0 w-8 h-8 bg-ink text-paper rounded-lg font-display text-base flex items-center justify-center">
+                  <span className="shrink-0 w-6 h-6 bg-ink text-paper rounded-md font-display text-xs flex items-center justify-center">
                     {i + 1}
                   </span>
                   <div>
-                    <h3 className="font-display text-base leading-tight">{rule.title}</h3>
-                    <p className="text-sm font-semibold leading-snug mt-1">{rule.text}</p>
+                    <h3 className="font-display text-xs sm:text-sm leading-tight">{rule.title}</h3>
+                    <p className="text-xs font-semibold leading-snug mt-0.5">{rule.text}</p>
                   </div>
                 </div>
               ))}
@@ -394,7 +404,7 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
           <button
             onClick={startNewRound}
             disabled={savedPlayers.length < 3 || savedPlayers.length > 10}
-            className="nb-btn bg-pop-pink w-full py-4 text-lg flex items-center justify-center gap-2"
+            className="shrink-0 nb-btn bg-pop-pink w-full py-3.5 text-base sm:text-lg mb-1 flex items-center justify-center gap-2"
           >
             {savedPlayers.length < 3 ? (
               <>{3 - savedPlayers.length} kişi daha ekle</>
@@ -412,14 +422,14 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
 
       {/* ============ 2. TELEFONU DOLAŞTIR & KART ============ */}
       {phase === 'pass' && (
-        <div className="flex-1 flex flex-col justify-between">
+        <div className="flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
           {/* İlerleme ve Başlık */}
-          <div>
-            <div className="flex gap-1.5 mb-5">
+          <div className="shrink-0">
+            <div className="flex gap-1.5 mb-3">
               {savedPlayers.map((_, i) => (
                 <div
                   key={i}
-                  className={`h-3 flex-1 nb-border rounded-full ${
+                  className={`h-2.5 flex-1 nb-border rounded-full ${
                     i < currentTurnIndex
                       ? 'bg-ink'
                       : i === currentTurnIndex
@@ -430,16 +440,15 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
               ))}
             </div>
 
-            <div className="text-center mb-4">
-              <p className="text-sm font-bold text-ink/60">
+            <div className="text-center">
+              <p className="text-xs font-bold text-ink/60">
                 OYUNCU {currentTurnIndex + 1} / {savedPlayers.length}
               </p>
-              <h2 className="font-display text-2xl leading-tight mt-1">
+              <h2 className="font-display text-xl sm:text-2xl leading-tight mt-0.5">
                 Telefonu{' '}
                 <span className="bg-pop-yellow nb-border px-2 rounded-md inline-block -rotate-1">
                   {currentPlayer}
-                </span>
-                <br />
+                </span>{' '}
                 kişisine ver
               </h2>
             </div>
@@ -447,20 +456,20 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
 
           {/* KİLİTLİ DEVİR EKRANI: Telefon elden ele gezerken kartın yanlışlıkla açılmasını engeller */}
           {!isCardUnlocked ? (
-            <div className="my-auto py-6 flex flex-col items-center justify-center text-center animate-nb-pop">
-              <div className="w-24 h-24 bg-paper nb-border nb-shadow rounded-full flex items-center justify-center mb-5 animate-nb-wiggle text-4xl">
+            <div className="flex-1 min-h-0 py-2 flex flex-col items-center justify-center text-center animate-nb-pop">
+              <div className="w-20 h-20 bg-paper nb-border nb-shadow rounded-full flex items-center justify-center mb-4 animate-nb-wiggle text-3xl">
                 🤫
               </div>
-              <p className="font-display text-lg mb-1">
+              <p className="font-display text-base sm:text-lg mb-1">
                 Telefonu {currentPlayer} eline alsın!
               </p>
-              <p className="text-xs font-semibold text-ink/70 max-w-xs mb-6 leading-relaxed">
+              <p className="text-xs font-semibold text-ink/70 max-w-xs mb-5 leading-relaxed">
                 Elden ele dolaşırken kelimenin veya imposter rolünün yanlışlıkla açılmaması için ekran kilitlendi. Telefonu kimseye göstermeden eline al ve butona dokun.
               </p>
               <ConfirmButton
                 onConfirm={() => setIsCardUnlocked(true)}
                 confirmText={`Gerçekten ${currentPlayer} misin? Tekrar dokun`}
-                className="nb-btn bg-pop-yellow w-full max-w-[280px] py-4 text-base flex items-center justify-center gap-2"
+                className="nb-btn bg-pop-yellow w-full max-w-[280px] py-3.5 text-base flex items-center justify-center gap-2"
               >
                 <Fingerprint className="w-5 h-5" strokeWidth={2.5} />
                 <span>Ben {currentPlayer}, Kartı Aç</span>
@@ -468,14 +477,14 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
             </div>
           ) : (
             /* KART: Yalnızca doğru oyuncu çift doğrulama ile açtıktan sonra ekranda görünür */
-            <div className="flex-1 flex flex-col justify-between py-2 animate-nb-pop">
-              <div className="flex-1 flex items-center justify-center py-2">
+            <div className="flex-1 min-h-0 flex flex-col justify-between pt-2 animate-nb-pop overflow-hidden">
+              <div className="flex-1 min-h-0 flex items-center justify-center py-2">
                 <div
                   key={currentTurnIndex}
                   onMouseDown={handleHoldStart}
                   onTouchStart={handleHoldStart}
                   onContextMenu={(e) => e.preventDefault()}
-                  className="w-full max-w-[290px] aspect-[3/4] perspective-1000 cursor-pointer select-none touch-none"
+                  className="h-full max-h-[320px] aspect-[3/4] max-w-[260px] w-auto perspective-1000 cursor-pointer select-none touch-none"
                 >
                   <div
                     className={`relative w-full h-full transform-style-3d transition-transform duration-300 ${
@@ -483,48 +492,48 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
                     }`}
                   >
                     {/* ÖN YÜZ */}
-                    <div className="absolute inset-0 backface-hidden nb-border nb-shadow-lg rounded-2xl bg-pop-blue flex flex-col p-5 overflow-hidden">
+                    <div className="absolute inset-0 backface-hidden nb-border nb-shadow-lg rounded-2xl bg-pop-blue flex flex-col p-4 overflow-hidden">
                       <div className="flex justify-between items-center">
                         <span className="bg-paper nb-border rounded-md px-2 py-0.5 text-xs font-bold">
                           GİZLİ KART
                         </span>
-                        <span className="font-display text-lg">#{currentTurnIndex + 1}</span>
+                        <span className="font-display text-base">#{currentTurnIndex + 1}</span>
                       </div>
 
                       <div className="flex-1 flex flex-col items-center justify-center text-center">
-                        <div className="w-24 h-24 bg-paper nb-border nb-shadow rounded-full flex items-center justify-center mb-5 animate-nb-wiggle">
-                          <Fingerprint className="w-14 h-14" strokeWidth={2} />
+                        <div className="w-20 h-20 bg-paper nb-border nb-shadow rounded-full flex items-center justify-center mb-3 animate-nb-wiggle">
+                          <Fingerprint className="w-11 h-11" strokeWidth={2} />
                         </div>
-                        <h3 className="font-display text-3xl leading-tight break-words max-w-full text-paper [text-shadow:3px_3px_0_#111]">
+                        <h3 className="font-display text-2xl sm:text-3xl leading-tight break-words max-w-full text-paper [text-shadow:3px_3px_0_#111]">
                           {currentPlayer}
                         </h3>
                       </div>
 
-                      <div className="bg-ink text-paper rounded-xl py-3 text-center font-bold text-sm">
+                      <div className="bg-ink text-paper rounded-xl py-2.5 text-center font-bold text-xs sm:text-sm">
                         👆 BASILI TUT & GÖR
                       </div>
                     </div>
 
                     {/* ARKA YÜZ — sade */}
                     <div
-                      className={`absolute inset-0 backface-hidden rotate-y-180 nb-border nb-shadow-lg rounded-2xl flex flex-col items-center justify-center p-6 text-center overflow-hidden ${
+                      className={`absolute inset-0 backface-hidden rotate-y-180 nb-border nb-shadow-lg rounded-2xl flex flex-col items-center justify-center p-5 text-center overflow-hidden ${
                         isCurrentPlayerImposter ? 'bg-pop-red' : 'bg-paper'
                       }`}
                     >
                       {isCurrentPlayerImposter ? (
                         <>
-                          <h3 className="font-display text-4xl text-paper [text-shadow:3px_3px_0_#111]">
+                          <h3 className="font-display text-3xl sm:text-4xl text-paper [text-shadow:3px_3px_0_#111]">
                             İMPOSTER
                           </h3>
-                          <p className="mt-8 text-sm font-bold">İPUCU</p>
-                          <p className="font-display text-3xl break-words max-w-full">
+                          <p className="mt-6 text-xs sm:text-sm font-bold">İPUCU</p>
+                          <p className="font-display text-2xl sm:text-3xl break-words max-w-full">
                             {currentWordObj?.hint}
                           </p>
                         </>
                       ) : (
                         <>
-                          <p className="text-sm font-bold text-ink/60">KELİME</p>
-                          <h3 className="font-display text-4xl leading-tight break-words max-w-full mt-1">
+                          <p className="text-xs sm:text-sm font-bold text-ink/60">KELİME</p>
+                          <h3 className="font-display text-3xl sm:text-4xl leading-tight break-words max-w-full mt-1">
                             {currentWordObj?.word}
                           </h3>
                         </>
@@ -538,7 +547,7 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
                 onConfirm={handleNextPlayer}
                 disabled={!hasSeenCurrentCard}
                 confirmText="Kartını gördün mü? Tekrar dokun"
-                className="nb-btn bg-pop-yellow w-full py-4 text-base mt-4 flex items-center justify-center gap-2"
+                className="shrink-0 nb-btn bg-pop-yellow w-full py-3.5 text-base mt-2 mb-1 flex items-center justify-center gap-2"
               >
                 {!hasSeenCurrentCard ? (
                   'Önce Karta Basılı Tutup Rolünü Gör'
@@ -559,30 +568,30 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
 
       {/* ============ 3. TARTIŞMA ============ */}
       {phase === 'discussion' && (
-        <div className="flex-1 flex flex-col">
-          <div className="flex-1 flex flex-col justify-center gap-6">
-            <div className="nb-box bg-pop-purple p-6 text-center animate-nb-pop">
-              <div className="w-16 h-16 bg-paper nb-border rounded-full flex items-center justify-center mx-auto mb-4 -rotate-6">
-                <Megaphone className="w-8 h-8" strokeWidth={2.5} />
+        <div className="flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
+          <div className="flex-1 min-h-0 flex flex-col justify-center gap-4 overflow-hidden">
+            <div className="nb-box bg-pop-purple p-5 text-center animate-nb-pop">
+              <div className="w-14 h-14 bg-paper nb-border rounded-full flex items-center justify-center mx-auto mb-3 -rotate-6">
+                <Megaphone className="w-7 h-7" strokeWidth={2.5} />
               </div>
-              <p className="font-bold text-sm mb-1">İLK SÖZ</p>
-              <h2 className="font-display text-4xl leading-tight break-words mb-3">
+              <p className="font-bold text-xs mb-1">İLK SÖZ</p>
+              <h2 className="font-display text-3xl sm:text-4xl leading-tight break-words mb-2.5">
                 {savedPlayers[startingPlayerIndex]}
               </h2>
-              <p className="text-sm font-semibold bg-paper nb-border rounded-xl p-3 leading-snug">
+              <p className="text-xs sm:text-sm font-semibold bg-paper nb-border rounded-xl p-2.5 leading-snug">
                 Kelimeyle alakalı <u>tek bir kelime</u> söyle. Sonra sırayla devam edin!
               </p>
             </div>
 
             <div>
-              <h3 className="font-display text-base mb-3">KONUŞMA SIRASI</h3>
-              <ol className="flex flex-wrap gap-2">
+              <h3 className="font-display text-sm mb-2">KONUŞMA SIRASI</h3>
+              <ol className="flex flex-wrap gap-1.5">
                 {savedPlayers.map((_, offset) => {
                   const idx = (startingPlayerIndex + offset) % savedPlayers.length;
                   return (
                     <li
                       key={idx}
-                      className={`nb-border rounded-lg px-2.5 py-1 text-sm font-bold flex items-center gap-1.5 ${
+                      className={`nb-border rounded-lg px-2 py-1 text-xs sm:text-sm font-bold flex items-center gap-1 ${
                         offset === 0 ? 'bg-pop-yellow nb-shadow-sm' : 'bg-paper'
                       }`}
                     >
@@ -595,55 +604,58 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
             </div>
           </div>
 
-          <button
-            onClick={handleRevealImposter}
-            className="nb-btn bg-pop-red text-paper w-full py-5 text-lg mt-6 flex items-center justify-center gap-2"
+          <ConfirmButton
+            onConfirm={handleRevealImposter}
+            confirmText="İmposter açıklansın mı? Tekrar dokun"
+            className="shrink-0 nb-btn bg-pop-red text-paper w-full py-4 text-base sm:text-lg mt-3 mb-1 flex items-center justify-center gap-2"
           >
-            <Eye className="w-6 h-6" strokeWidth={3} />
-            İmposter'ı Göster
-          </button>
+            <Eye className="w-5 h-5" strokeWidth={3} />
+            İmposter&apos;ı Göster
+          </ConfirmButton>
         </div>
       )}
 
       {/* ============ 4. SONUÇ ============ */}
       {phase === 'revealed' && (
-        <div className="flex-1 flex flex-col">
-          <div className="flex-1 flex flex-col justify-center gap-5">
-            <div className="nb-box bg-pop-red p-6 text-center animate-nb-pop">
-              <div className="w-20 h-20 bg-ink text-paper nb-border rounded-2xl flex items-center justify-center mx-auto mb-4 rotate-6">
-                <VenetianMask className="w-12 h-12" strokeWidth={2} />
+        <div className="flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
+          <div className="flex-1 min-h-0 flex flex-col justify-center gap-4 overflow-hidden">
+            <div className="nb-box bg-pop-red p-5 text-center animate-nb-pop">
+              <div className="w-16 h-16 bg-ink text-paper nb-border rounded-2xl flex items-center justify-center mx-auto mb-3 rotate-6">
+                <VenetianMask className="w-10 h-10" strokeWidth={2} />
               </div>
-              <p className="font-bold text-sm text-paper mb-1">İMPOSTER BUYDU:</p>
-              <h2 className="font-display text-5xl leading-tight break-words text-paper [text-shadow:4px_4px_0_#111]">
+              <p className="font-bold text-xs text-paper mb-1">İMPOSTER BUYDU:</p>
+              <h2 className="font-display text-4xl sm:text-5xl leading-tight break-words text-paper [text-shadow:4px_4px_0_#111]">
                 {savedPlayers[imposterIndex]}
               </h2>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="nb-box bg-pop-green p-4 -rotate-1">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="nb-box bg-pop-green p-3.5 -rotate-1">
                 <p className="text-xs font-bold mb-1">GİZLİ KELİME</p>
-                <p className="font-display text-xl leading-tight break-words">
+                <p className="font-display text-lg sm:text-xl leading-tight break-words">
                   {currentWordObj?.word}
                 </p>
               </div>
-              <div className="nb-box bg-pop-yellow p-4 rotate-1">
+              <div className="nb-box bg-pop-yellow p-3.5 rotate-1">
                 <p className="text-xs font-bold mb-1">İPUCU</p>
-                <p className="font-bold text-base leading-tight">{currentWordObj?.hint}</p>
+                <p className="font-bold text-sm sm:text-base leading-tight">
+                  {currentWordObj?.hint}
+                </p>
               </div>
             </div>
           </div>
 
-          <div className="space-y-4 mt-6">
+          <div className="shrink-0 space-y-2.5 mt-3 mb-1">
             <button
               onClick={startNewRound}
-              className="nb-btn bg-pop-pink w-full py-4 text-lg flex items-center justify-center gap-2"
+              className="nb-btn bg-pop-pink w-full py-3.5 text-base sm:text-lg flex items-center justify-center gap-2"
             >
               <RotateCcw className="w-5 h-5" strokeWidth={3} />
               Yeni Tur
             </button>
             <button
               onClick={() => setPhase('setup')}
-              className="nb-btn bg-paper w-full py-3 text-sm flex items-center justify-center gap-2"
+              className="nb-btn bg-paper w-full py-2.5 text-xs sm:text-sm flex items-center justify-center gap-2"
             >
               <Users className="w-4 h-4" strokeWidth={3} />
               Oyuncuları Düzenle
@@ -659,7 +671,9 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
         confirmLabel="Evet, çık"
         onConfirm={() => {
           setShowExitConfirm(false);
-          try { localStorage.removeItem(IMPOSTER_STORAGE_KEY); } catch {}
+          try {
+            localStorage.removeItem(IMPOSTER_STORAGE_KEY);
+          } catch {}
           setPhase('setup');
         }}
         onCancel={() => setShowExitConfirm(false)}

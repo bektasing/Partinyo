@@ -24,6 +24,7 @@ import {
 import confetti from 'canvas-confetti';
 import ConfirmDialog from './ConfirmDialog';
 import ConfirmButton from './ConfirmButton';
+import { useBrowserGuard, FullscreenButton } from './BrowserGuard';
 import {
   ROLES,
   ROLE_ORDER,
@@ -639,6 +640,9 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
     return undefined;
   };
 
+  // Sayfa kaydırmasını kilitle ve tarayıcı geri tuşunu yakala
+  useBrowserGuard(handleBack);
+
 
   // Parmak kalkınca kartı kapat
   useEffect(() => {
@@ -655,10 +659,12 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
 
   const deadPlayers = players.filter((p) => !p.alive);
 
+  const gridColsClass = alivePlayers.length > 8 ? 'grid-cols-3 gap-1.5' : 'grid-cols-2 gap-2';
+
   return (
-    <div className="min-h-dvh max-w-md mx-auto px-5 py-6 flex flex-col">
+    <div className="h-dvh max-h-dvh w-full max-w-md mx-auto px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col overflow-hidden">
       {/* Üst Bar */}
-      <header className="flex items-center justify-between mb-5">
+      <header className="shrink-0 flex items-center justify-between mb-3">
         <button
           onClick={handleBack}
           className="nb-btn bg-paper px-3 py-2 text-xs flex items-center gap-1.5"
@@ -666,8 +672,11 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
           <ArrowLeft className="w-4 h-4" strokeWidth={3} />
           {phase === 'setup' ? 'Lobi' : 'Kurulum'}
         </button>
-        <div className="bg-pop-red text-paper nb-border nb-shadow-sm rounded-lg px-3 py-1.5 font-display text-sm rotate-1 flex items-center gap-1.5">
-          <span>🧛</span> VAMPİR KÖYLÜ
+        <div className="flex items-center gap-2">
+          <FullscreenButton />
+          <div className="bg-pop-red text-paper nb-border nb-shadow-sm rounded-lg px-3 py-1.5 font-display text-xs sm:text-sm rotate-1 flex items-center gap-1.5">
+            <span>🧛</span> VAMPİR KÖYLÜ
+          </div>
         </div>
       </header>
 
@@ -675,9 +684,9 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
       {/* 1. KURULUM FAZI */}
       {/* ========================================================= */}
       {phase === 'setup' && (
-        <div className="flex-1 flex flex-col">
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           {/* Sekmeler */}
-          <div className="grid grid-cols-3 gap-2 mb-5">
+          <div className="shrink-0 grid grid-cols-3 gap-2 mb-3">
             {[
               { id: 'players', label: 'Oyuncular', icon: Users },
               { id: 'roles', label: 'Roller', icon: Drama },
@@ -705,7 +714,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
 
           {/* OYUNCULAR SEKMESİ */}
           {setupTab === 'players' && (
-            <div className="flex-1 flex flex-col">
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
               <form onSubmit={addPlayer} className="flex gap-2.5 mb-3">
                 <input
                   type="text"
@@ -761,7 +770,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                 <span className="text-[11px] font-bold text-ink/60">En az 4 kişi</span>
               </div>
 
-              <div className="flex-1 overflow-y-auto mb-4">
+              <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar mb-3">
                 {n === 0 ? (
                   <div className="border-3 border-dashed border-ink rounded-2xl py-10 text-center bg-paper/60">
                     <div className="text-4xl mb-2">🏘️</div>
@@ -797,7 +806,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
 
           {/* ROLLER SEKMESİ */}
           {setupTab === 'roles' && (
-            <div className="flex-1 overflow-y-auto mb-4 space-y-3">
+            <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar mb-3 space-y-2 pr-0.5">
               <div className="flex items-center justify-between bg-paper nb-border rounded-xl p-3">
                 <div>
                   <p className="font-display text-sm">ROL DAĞILIMI</p>
@@ -829,7 +838,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                 return (
                   <div
                     key={roleKey}
-                    className={`nb-box ${r.color} p-3.5 flex items-center justify-between gap-3`}
+                    className={`nb-box ${r.color} p-2.5 flex items-center justify-between gap-2.5`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span className="text-3xl shrink-0">{r.emoji}</span>
@@ -869,7 +878,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
 
           {/* KURALLAR SEKMESİ */}
           {setupTab === 'rules' && (
-            <div className="flex-1 mb-4 space-y-5">
+            <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar mb-3 space-y-4 pr-0.5">
               {RULE_CATEGORIES.map((cat) => (
                 <section key={cat.id} className="space-y-2.5">
                   <h3
@@ -928,7 +937,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
             onConfirm={startGame}
             disabled={!!setupError}
             confirmText="Roller ayarlandı mı? Tekrar dokun"
-            className="nb-btn bg-pop-pink w-full py-4 text-base flex items-center justify-center gap-2"
+            className="shrink-0 nb-btn bg-pop-pink w-full py-3.5 text-base mb-1 flex items-center justify-center gap-2"
           >
             {n < MIN_PLAYERS ? (
               `${MIN_PLAYERS - n} Kişi Daha Ekle`
@@ -951,9 +960,9 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
         const otherVampires = players.filter((x) => x.role === 'vampir' && x.id !== p.id);
 
         return (
-          <div className="flex-1 flex flex-col justify-between">
+          <div className="flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
             {/* İlerleme */}
-            <div>
+            <div className="shrink-0">
               <div className="flex gap-1 mb-4">
                 {players.map((_, i) => (
                   <div
@@ -984,7 +993,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
             </div>
 
             {/* Kart */}
-            <div className="my-auto py-3 flex items-center justify-center">
+            <div className="flex-1 min-h-0 py-2 flex items-center justify-center">
               <div
                 key={revealIndex}
                 onMouseDown={(e) => {
@@ -998,7 +1007,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                   setHasSeen(true);
                 }}
                 onContextMenu={(e) => e.preventDefault()}
-                className="animate-nb-pop w-full max-w-[280px] aspect-[3/4] perspective-1000 cursor-pointer select-none touch-none"
+                className="animate-nb-pop h-full max-h-[320px] aspect-[3/4] max-w-[260px] w-auto perspective-1000 cursor-pointer select-none touch-none"
               >
                 <div
                   className={`relative w-full h-full transform-style-3d transition-transform duration-300 ${
@@ -1068,7 +1077,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
               onConfirm={nextReveal}
               disabled={!hasSeen}
               confirmText="Rolünü gördün mü? Tekrar dokun"
-              className="nb-btn bg-pop-yellow w-full py-4 text-base flex items-center justify-center gap-2"
+              className="shrink-0 nb-btn bg-pop-yellow w-full py-3.5 text-base mt-2 mb-1 flex items-center justify-center gap-2"
             >
               {!hasSeen ? (
                 'Önce Karta Basıp Rolünü Gör'
@@ -1090,7 +1099,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
       {/* 3. GECEYE GEÇİŞ ARA EKRANI */}
       {/* ========================================================= */}
       {phase === 'night-handoff' && (
-        <div className="flex-1 flex flex-col justify-between">
+        <div className="flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
           <div className="my-auto text-center space-y-4">
             <div className="w-20 h-20 bg-pop-purple nb-border nb-shadow rounded-3xl flex items-center justify-center mx-auto text-4xl -rotate-3">
               🌙
@@ -1119,7 +1128,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
           <ConfirmButton
             onConfirm={startNight}
             confirmText="Herkes hazır mı? Tekrar dokun"
-            className="nb-btn bg-pop-purple text-paper w-full py-4 text-base flex items-center justify-center gap-2"
+            className="shrink-0 nb-btn bg-pop-purple text-paper w-full py-3.5 text-base mb-1 flex items-center justify-center gap-2"
           >
             <Moon className="w-5 h-5" strokeWidth={3} />
             İlk Geceyi Başlat
@@ -1144,9 +1153,9 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
           (isSeer && lookoutInspectTarget === null);
 
         return (
-          <div className="flex-1 flex flex-col justify-between">
+          <div className="flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
             {/* Üst Bilgi */}
-            <div>
+            <div className="shrink-0">
               <div className="flex justify-between items-center mb-3">
                 <span className="bg-ink text-paper rounded-lg px-2.5 py-1 text-xs font-display flex items-center gap-1.5">
                   <Moon className="w-3.5 h-3.5" /> GECE {nightNum}
@@ -1179,7 +1188,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
             </div>
 
             {/* Orta Alan: Kapalıyken Buton, Açıkken Rol Hamlesi */}
-            <div className="my-auto py-4">
+            <div className="flex-1 min-h-0 flex flex-col justify-center overflow-y-auto no-scrollbar py-2">
               {!isPlayerCardOpen ? (
                 <div className="text-center space-y-4">
                   <ConfirmButton
@@ -1240,7 +1249,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                       <p className="text-xs font-bold mb-2 text-paper">
                         Senin oyun kime? (En çok oyu alan ölür)
                       </p>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className={`grid ${gridColsClass}`}>
                         {alivePlayers
                           .filter((target) => target.role !== 'vampir')
                           .map((target) => (
@@ -1280,7 +1289,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                         </p>
                       )}
 
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className={`grid ${gridColsClass}`}>
                         {alivePlayers.map((target) => {
                           const disabled = Boolean(lastProtected && lastProtected[p.id] !== undefined && target.id === lastProtected[p.id]);
                           return (
@@ -1319,7 +1328,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                       </div>
 
                       {lookoutInspectTarget === null ? (
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className={`grid ${gridColsClass}`}>
                           {alivePlayers
                             .filter((target) => target.id !== p.id)
                             .map((target) => (
@@ -1386,7 +1395,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                             >
                               ✕ Bu Gece Ateş Etme (Pas Geç)
                             </button>
-                            <div className="grid grid-cols-2 gap-2">
+                            <div className={`grid ${gridColsClass}`}>
                               {alivePlayers
                                 .filter((target) => target.id !== p.id)
                                 .map((target) => (
@@ -1414,13 +1423,13 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
             </div>
 
             {/* İlerle Butonu */}
-            <div>
+            <div className="shrink-0 mt-2 mb-1">
               {isPlayerCardOpen && (
                 <ConfirmButton
                   onConfirm={advanceNightPlayer}
                   disabled={needsPick}
                   confirmText="Emin misin? Tekrar dokun"
-                  className="nb-btn bg-pop-green w-full py-4 text-base flex items-center justify-center gap-2"
+                  className="nb-btn bg-pop-green w-full py-3.5 text-base flex items-center justify-center gap-2"
                 >
                   <span>
                     {needsPick
@@ -1441,8 +1450,8 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
       {/* 5. GECE EVRESİ — ANLATICILI MOD (MODERATÖRLÜ) */}
       {/* ========================================================= */}
       {phase === 'night-narrator' && (
-        <div className="flex-1 flex flex-col justify-between">
-          <div>
+        <div className="flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar">
             <div className="flex justify-between items-center mb-4">
               <span className="bg-ink text-paper rounded-lg px-2.5 py-1 text-xs font-display flex items-center gap-1.5">
                 <Moon className="w-3.5 h-3.5" /> GECE {nightNum}
@@ -1469,7 +1478,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                     “Vampirler uyansın! Kimi avlamak istiyorsunuz?”
                   </h3>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className={`grid ${gridColsClass}`}>
                   {alivePlayers
                     .filter((p) => p.role !== 'vampir')
                     .map((target) => (
@@ -1496,7 +1505,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                     “Vampirler uyusun... Doktor uyansın! Kimi korumak istiyorsun?”
                   </h3>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className={`grid ${gridColsClass}`}>
                   {alivePlayers.map((target) => (
                     <button
                       key={target.id}
@@ -1526,7 +1535,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                     “Doktor uyusun... Gözcü uyansın! Kimin kimliğini görmek istiyorsun?”
                   </h3>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className={`grid ${gridColsClass}`}>
                   {alivePlayers.map((target) => (
                     <button
                       key={target.id}
@@ -1579,7 +1588,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                 >
                   ✕ Ateş Etmedi (Pas Geçti)
                 </button>
-                <div className="grid grid-cols-2 gap-2">
+                <div className={`grid ${gridColsClass}`}>
                   {alivePlayers.map((target) => (
                     <button
                       key={target.id}
@@ -1597,7 +1606,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
             )}
           </div>
 
-          <div className="mt-4">
+          <div className="shrink-0 mt-3 mb-1">
             {narratorStep < 4 ? (
               <button
                 type="button"
@@ -1625,8 +1634,8 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
       {/* 6. SABAH RAPORU (SESLİ OKUNACAK METİN) */}
       {/* ========================================================= */}
       {phase === 'morning-report' && (
-        <div className="flex-1 flex flex-col justify-between">
-          <div>
+        <div className="flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
             <div className="flex items-center justify-between mb-4">
               <span className="bg-pop-yellow nb-border rounded-lg px-2.5 py-1 text-xs font-display flex items-center gap-1.5">
                 <Sun className="w-4 h-4" /> GÜNEŞ DOĞDU!
@@ -1649,7 +1658,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
               </p>
             </div>
 
-            <div className="space-y-3 max-h-[46vh] overflow-y-auto pr-1">
+            <div className="flex-1 min-h-0 space-y-2.5 overflow-y-auto no-scrollbar pr-0.5">
               {morningReport.events.map((evt, idx) => (
                 <div
                   key={idx}
@@ -1678,7 +1687,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
 
           <button
             onClick={finishMorningReport}
-            className="nb-btn bg-pop-yellow w-full py-4 text-base mt-4 flex items-center justify-center gap-2"
+            className="shrink-0 nb-btn bg-pop-yellow w-full py-3.5 text-base mt-3 mb-1 flex items-center justify-center gap-2"
           >
             <span>
               {pendingHunters.length > 0 ? 'Avcının İntikamına Geç!' : 'Gündüz Tartışmasına Geç'}
@@ -1694,8 +1703,8 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
       {phase === 'hunter-revenge' && currentHunterId !== null && (() => {
         const hunter = players[currentHunterId];
         return (
-          <div className="flex-1 flex flex-col justify-between">
-            <div className="text-center my-auto space-y-4">
+          <div className="flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
+            <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar text-center flex flex-col justify-center space-y-3 py-1">
               <div className="w-20 h-20 bg-pop-orange nb-border nb-shadow rounded-3xl flex items-center justify-center mx-auto text-4xl -rotate-2">
                 🏹
               </div>
@@ -1711,7 +1720,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
 
               <div className="text-left">
                 <p className="font-display text-sm mb-2">KİMİ YANINDA ÖLÜME GÖTÜRMEK İSTERSİN?</p>
-                <div className="grid grid-cols-2 gap-2">
+                <div className={`grid ${gridColsClass}`}>
                   {alivePlayers
                     .filter((p) => p.id !== hunter?.id)
                     .map((target) => (
@@ -1736,7 +1745,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
               onConfirm={confirmHunterShot}
               disabled={hunterTarget === null}
               confirmText="Emin misin? Tekrar dokun"
-              className="nb-btn bg-pop-red text-paper w-full py-4 text-base flex items-center justify-center gap-2"
+              className="shrink-0 nb-btn bg-pop-red text-paper w-full py-3.5 text-base mt-2 mb-1 flex items-center justify-center gap-2"
             >
               <Skull className="w-5 h-5" />
               <span>
@@ -1753,8 +1762,8 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
       {/* 8. GÜNDÜZ TARTIŞMASI VE OYLAMA */}
       {/* ========================================================= */}
       {phase === 'day' && (
-        <div className="flex-1 flex flex-col justify-between">
-          <div>
+        <div className="flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar">
             <div className="flex items-center justify-between mb-3">
               <span className="bg-pop-yellow nb-border rounded-lg px-2.5 py-1 text-xs font-display flex items-center gap-1.5">
                 <Sun className="w-4 h-4" /> GÜNDÜZ {nightNum}
@@ -1777,7 +1786,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                 <span className="font-display text-xs">OYLAMA SONUCU: KİM ASILACAK?</span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className={`grid ${gridColsClass}`}>
                 {alivePlayers.map((p) => (
                   <button
                     key={p.id}
@@ -1828,7 +1837,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
             onConfirm={confirmVote}
             disabled={voteTarget === null}
             confirmText="Oylama kesin mi? Tekrar dokun"
-            className="nb-btn bg-pop-red text-paper w-full py-4 text-base mt-4 flex items-center justify-center gap-2"
+            className="shrink-0 nb-btn bg-pop-red text-paper w-full py-3.5 text-base mt-3 mb-1 flex items-center justify-center gap-2"
           >
             {voteTarget === null
               ? 'Oylama Kararını Seçin'
@@ -1865,19 +1874,19 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
         }[winner];
 
         return (
-          <div className="flex-1 flex flex-col justify-between">
-            <div className="space-y-4 my-auto">
+          <div className="flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
+            <div className="flex-1 min-h-0 flex flex-col justify-center space-y-3 overflow-hidden">
               <div className={`nb-box ${info.color} p-6 text-center animate-nb-pop`}>
                 <span className="text-6xl block mb-2">{info.emoji}</span>
                 <h2 className="font-display text-3xl leading-tight">{info.title}</h2>
                 <p className="text-xs font-bold mt-2 text-ink/90">{info.desc}</p>
               </div>
 
-              <div className="bg-paper nb-box p-4">
-                <h4 className="font-display text-xs mb-3 text-ink/70 uppercase">
+              <div className="flex-1 min-h-0 bg-paper nb-box p-3.5 flex flex-col overflow-hidden">
+                <h4 className="shrink-0 font-display text-xs mb-2 text-ink/70 uppercase">
                   TÜM OYUNCULAR VE ROLLERİ
                 </h4>
-                <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                <div className="flex-1 min-h-0 space-y-1.5 overflow-y-auto no-scrollbar pr-0.5">
                   {players.map((p) => {
                     const r = ROLES[p.role];
                     return (
@@ -1900,7 +1909,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
               </div>
             </div>
 
-            <div className="space-y-3 pt-4">
+            <div className="shrink-0 space-y-2.5 pt-3 mb-1">
               <ConfirmButton
                 onConfirm={startGame}
                 confirmText="Yeni oyun başlasın mı? Tekrar dokun"
