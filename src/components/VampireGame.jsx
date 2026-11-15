@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import ConfirmDialog from './ConfirmDialog';
+import ConfirmButton from './ConfirmButton';
 import {
   ROLES,
   ROLE_ORDER,
@@ -61,98 +62,155 @@ const checkWinner = (playerList) => {
   return null;
 };
 
-// Yanlışlıkla basılmasını önleyen çift doğrulamalı buton:
-// ilk dokunuş "emin misin?" haline getirir, ikinci dokunuş onaylar.
-function ConfirmButton({
-  onConfirm,
-  disabled = false,
-  className = '',
-  confirmText = 'Emin misin? Tekrar dokun',
-  children,
-}) {
-  const [armed, setArmed] = useState(false);
+const VAMPIRE_STORAGE_KEY = 'oyun_gecesi_vampire_state';
 
-  useEffect(() => {
-    if (!armed) return undefined;
-    const t = setTimeout(() => setArmed(false), 3500);
-    return () => clearTimeout(t);
-  }, [armed]);
-
-  useEffect(() => {
-    if (disabled) setArmed(false);
-  }, [disabled]);
-
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={() => {
-        if (armed) {
-          setArmed(false);
-          onConfirm();
-        } else {
-          setArmed(true);
-        }
-      }}
-      className={`${className} ${armed ? 'bg-pop-yellow! text-ink! animate-nb-pop' : ''}`}
-    >
-      {armed ? <span>⚠ {confirmText}</span> : children}
-    </button>
-  );
-}
+const loadSavedVampireState = () => {
+  try {
+    const raw = localStorage.getItem(VAMPIRE_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
 
 export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
+  const savedInitialState = loadSavedVampireState();
   // Aşamalar: setup | reveal | night-handoff | night-player | night-narrator | morning-report | hunter-revenge | day | gameover
-  const [phase, setPhase] = useState('setup');
-  const [setupTab, setSetupTab] = useState('players'); // players | roles | rules
-  const [narratorMode, setNarratorMode] = useState(false); // default: false (anlatıcısız / elden ele)
+  const [phase, setPhase] = useState(() => savedInitialState?.phase || 'setup');
+  const [setupTab, setSetupTab] = useState(() => savedInitialState?.setupTab || 'players'); // players | roles | rules
+  const [narratorMode, setNarratorMode] = useState(() => savedInitialState?.narratorMode || false); // default: false (anlatıcısız / elden ele)
   const [newPlayerName, setNewPlayerName] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [showExitConfirm, setShowExitConfirm] = useState(false);
 
   // Özelleştirilebilir rol sayıları
   const [customRoles, setCustomRoles] = useState(() => {
-    const n = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, savedPlayers.length || 4));
-    return { ...DEFAULT_ROLES_BY_COUNT[n] };
+    if (savedInitialState?.customRoles) return savedInitialState.customRoles;
+    const count = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, savedPlayers.length || 4));
+    return { ...DEFAULT_ROLES_BY_COUNT[count] };
   });
 
   // Oyun Durumu
-  const [players, setPlayers] = useState([]); // { id, name, role, alive, bullets }
-  const [revealIndex, setRevealIndex] = useState(0);
+  const [players, setPlayers] = useState(() => savedInitialState?.players || []); // { id, name, role, alive, bullets }
+  const [revealIndex, setRevealIndex] = useState(() => savedInitialState?.revealIndex || 0);
   const [isHolding, setIsHolding] = useState(false);
-  const [hasSeen, setHasSeen] = useState(false);
+  const [hasSeen, setHasSeen] = useState(() => savedInitialState?.hasSeen || false);
 
   // Gece Döngüsü
-  const [nightNum, setNightNum] = useState(1);
-  const [nightTurnIndex, setNightTurnIndex] = useState(0); // elden ele gezerkenki canlı oyuncu sırası
-  const [isPlayerCardOpen, setIsPlayerCardOpen] = useState(false);
-  const [lookoutInspectTarget, setLookoutInspectTarget] = useState(null);
+  const [nightNum, setNightNum] = useState(() => savedInitialState?.nightNum || 1);
+  const [nightTurnIndex, setNightTurnIndex] = useState(() => savedInitialState?.nightTurnIndex || 0); // elden ele gezerkenki canlı oyuncu sırası
+  const [isPlayerCardOpen, setIsPlayerCardOpen] = useState(() => savedInitialState?.isPlayerCardOpen || false);
+  const [lookoutInspectTarget, setLookoutInspectTarget] = useState(() => savedInitialState?.lookoutInspectTarget ?? null);
 
   // Anlatıcılı mod için adım
-  const [narratorStep, setNarratorStep] = useState(0);
+  const [narratorStep, setNarratorStep] = useState(() => savedInitialState?.narratorStep || 0);
 
   // O gece yapılan hamleler
-  const [vampireTarget, setVampireTarget] = useState(null);
-  const [doctorTarget, setDoctorTarget] = useState(null);
-  const [sheriffTarget, setSheriffTarget] = useState(null);
-  const [lastProtected, setLastProtected] = useState({}); // { doktorId: hedefId }
+  const [vampireTarget, setVampireTarget] = useState(() => savedInitialState?.vampireTarget ?? null);
+  const [doctorTarget, setDoctorTarget] = useState(() => savedInitialState?.doctorTarget ?? null);
+  const [sheriffTarget, setSheriffTarget] = useState(() => savedInitialState?.sheriffTarget ?? null);
+  const [lastProtected, setLastProtected] = useState(() => savedInitialState?.lastProtected || {}); // { doktorId: hedefId }
 
   // Anlatıcısız modda oyuncu bazlı gece hamleleri
-  const [currentPick, setCurrentPick] = useState(null);
-  const [vampireVotes, setVampireVotes] = useState([]); // { voterId, targetId }
-  const [doctorPicks, setDoctorPicks] = useState([]); // { doctorId, targetId }
-  const [sheriffShots, setSheriffShots] = useState([]); // { sheriffId, targetId }
+  const [currentPick, setCurrentPick] = useState(() => savedInitialState?.currentPick ?? null);
+  const [vampireVotes, setVampireVotes] = useState(() => savedInitialState?.vampireVotes || []); // { voterId, targetId }
+  const [doctorPicks, setDoctorPicks] = useState(() => savedInitialState?.doctorPicks || []); // { doctorId, targetId }
+  const [sheriffShots, setSheriffShots] = useState(() => savedInitialState?.sheriffShots || []); // { sheriffId, targetId }
 
   // Sabah Raporu & Avcı
-  const [morningReport, setMorningReport] = useState({ events: [], dead: [] });
-  const [pendingHunters, setPendingHunters] = useState([]); // [hunterId]
-  const [currentHunterId, setCurrentHunterId] = useState(null);
-  const [hunterTarget, setHunterTarget] = useState(null);
-  const [afterHunterPhase, setAfterHunterPhase] = useState('day');
+  const [morningReport, setMorningReport] = useState(() => savedInitialState?.morningReport || { events: [], dead: [] });
+  const [pendingHunters, setPendingHunters] = useState(() => savedInitialState?.pendingHunters || []); // [hunterId]
+  const [currentHunterId, setCurrentHunterId] = useState(() => savedInitialState?.currentHunterId ?? null);
+  const [hunterTarget, setHunterTarget] = useState(() => savedInitialState?.hunterTarget ?? null);
+  const [afterHunterPhase, setAfterHunterPhase] = useState(() => savedInitialState?.afterHunterPhase || 'day');
 
   // Gündüz
-  const [voteTarget, setVoteTarget] = useState(null);
-  const [winner, setWinner] = useState(null);
+  const [voteTarget, setVoteTarget] = useState(() => savedInitialState?.voteTarget ?? null);
+  const [winner, setWinner] = useState(() => savedInitialState?.winner ?? null);
+
+  // Oyun durumunu localStorage'a kaydet (yenilemede kaybolmasın)
+  useEffect(() => {
+    try {
+      if (phase === 'setup') {
+        localStorage.removeItem(VAMPIRE_STORAGE_KEY);
+      } else {
+        localStorage.setItem(
+          VAMPIRE_STORAGE_KEY,
+          JSON.stringify({
+            phase,
+            setupTab,
+            narratorMode,
+            customRoles,
+            players,
+            revealIndex,
+            hasSeen,
+            nightNum,
+            nightTurnIndex,
+            isPlayerCardOpen,
+            lookoutInspectTarget,
+            narratorStep,
+            vampireTarget,
+            doctorTarget,
+            sheriffTarget,
+            lastProtected,
+            currentPick,
+            vampireVotes,
+            doctorPicks,
+            sheriffShots,
+            morningReport,
+            pendingHunters,
+            currentHunterId,
+            hunterTarget,
+            afterHunterPhase,
+            voteTarget,
+            winner,
+          })
+        );
+      }
+    } catch {
+      // depolama hatalarını yok say
+    }
+  }, [
+    phase,
+    setupTab,
+    narratorMode,
+    customRoles,
+    players,
+    revealIndex,
+    hasSeen,
+    nightNum,
+    nightTurnIndex,
+    isPlayerCardOpen,
+    lookoutInspectTarget,
+    narratorStep,
+    vampireTarget,
+    doctorTarget,
+    sheriffTarget,
+    lastProtected,
+    currentPick,
+    vampireVotes,
+    doctorPicks,
+    sheriffShots,
+    morningReport,
+    pendingHunters,
+    currentHunterId,
+    hunterTarget,
+    afterHunterPhase,
+    voteTarget,
+    winner,
+  ]);
+
+  // Sayfa yenileme/kapatma kazasını engelle
+  useEffect(() => {
+    const handleBeforeUnload = (e) => {
+      if (phase !== 'setup') {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [phase]);
 
   const n = savedPlayers.length;
 
@@ -573,6 +631,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
   const handleBack = () => {
     if (phase === 'setup') return onBack();
     if (phase === 'gameover') {
+      try { localStorage.removeItem(VAMPIRE_STORAGE_KEY); } catch {}
       setPhase('setup');
       return undefined;
     }
@@ -1215,7 +1274,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                         </div>
                       </div>
 
-                      {lastProtected[p.id] !== undefined && players[lastProtected[p.id]]?.alive && (
+                      {Boolean(lastProtected && lastProtected[p.id] !== undefined && players[lastProtected[p.id]]?.alive) && (
                         <p className="text-[11px] font-bold text-pop-red mb-2 bg-paper nb-border rounded-lg p-1.5">
                           ⚠ {players[lastProtected[p.id]].name} dün gece korundu, bu gece korunamaz.
                         </p>
@@ -1223,7 +1282,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
 
                       <div className="grid grid-cols-2 gap-2">
                         {alivePlayers.map((target) => {
-                          const disabled = target.id === lastProtected.narrator[p.id];
+                          const disabled = Boolean(lastProtected && lastProtected[p.id] !== undefined && target.id === lastProtected[p.id]);
                           return (
                             <button
                               key={target.id}
@@ -1442,10 +1501,10 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                     <button
                       key={target.id}
                       type="button"
-                      disabled={target.id === lastProtected.narrator}
+                      disabled={Boolean(lastProtected && lastProtected.narrator !== undefined && target.id === lastProtected.narrator)}
                       onClick={() => setDoctorTarget(target.id)}
                       className={`nb-border rounded-xl p-2.5 text-xs font-bold cursor-pointer ${
-                        target.id === lastProtected.narrator
+                        Boolean(lastProtected && lastProtected.narrator !== undefined && target.id === lastProtected.narrator)
                           ? 'opacity-40 cursor-not-allowed bg-slate-200'
                           : doctorTarget === target.id
                           ? 'bg-pop-yellow'
@@ -1869,6 +1928,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
         confirmLabel="Evet, çık"
         onConfirm={() => {
           setShowExitConfirm(false);
+          try { localStorage.removeItem(VAMPIRE_STORAGE_KEY); } catch {}
           setPhase('setup');
         }}
         onCancel={() => setShowExitConfirm(false)}

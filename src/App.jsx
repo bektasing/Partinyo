@@ -53,7 +53,14 @@ const GAMES = [
 ];
 
 export default function App() {
-  const [activeGame, setActiveGame] = useState(null);
+  const [activeGame, setActiveGame] = useState(() => {
+    try {
+      return localStorage.getItem('oyun_gecesi_active_game') || null;
+    } catch {
+      return null;
+    }
+  });
+
   const [savedPlayers, setSavedPlayers] = useState(() => {
     try {
       const raw = localStorage.getItem('oyun_gecesi_players');
@@ -65,16 +72,37 @@ export default function App() {
 
   useEffect(() => {
     try {
+      if (activeGame) {
+        localStorage.setItem('oyun_gecesi_active_game', activeGame);
+      } else {
+        localStorage.removeItem('oyun_gecesi_active_game');
+      }
+    } catch {
+      // depolama hatalarını yok say
+    }
+  }, [activeGame]);
+
+  useEffect(() => {
+    try {
       localStorage.setItem('oyun_gecesi_players', JSON.stringify(savedPlayers));
     } catch {
       // depolama hatalarını yok say
     }
   }, [savedPlayers]);
 
+  const handleBackToLobby = () => {
+    try {
+      localStorage.removeItem('oyun_gecesi_active_game');
+      localStorage.removeItem('oyun_gecesi_vampire_state');
+      localStorage.removeItem('oyun_gecesi_imposter_state');
+    } catch {}
+    setActiveGame(null);
+  };
+
   if (activeGame === 'imposter') {
     return (
       <ImposterGame
-        onBack={() => setActiveGame(null)}
+        onBack={handleBackToLobby}
         savedPlayers={savedPlayers}
         setSavedPlayers={setSavedPlayers}
       />
@@ -84,7 +112,7 @@ export default function App() {
   if (activeGame === 'vampir-koylu') {
     return (
       <VampireGame
-        onBack={() => setActiveGame(null)}
+        onBack={handleBackToLobby}
         savedPlayers={savedPlayers}
         setSavedPlayers={setSavedPlayers}
       />
