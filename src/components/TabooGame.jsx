@@ -32,7 +32,7 @@ function shuffleArray(array) {
   return arr;
 }
 
-export default function TabooGame({ onBack }) {
+export default function TabooGame({ onBack, appSettings, setAppSettings }) {
   const savedState = useRef(null);
   if (savedState.current === null) {
     try {
@@ -62,7 +62,19 @@ export default function TabooGame({ onBack }) {
   const [passLimit, setPassLimit] = useState(init.passLimit ?? 3); // 0 | 2 | 3 | 5 | -1 (sınırsız)
   const [targetScore, setTargetScore] = useState(init.targetScore ?? 25); // 15 | 25 | 35 | 50
   const [tabooPenalty, setTabooPenalty] = useState(init.tabooPenalty ?? -1); // -1 | 0
-  const [soundEnabled, setSoundEnabled] = useState(init.soundEnabled ?? true);
+  const [soundEnabled, setSoundEnabled] = useState(
+    appSettings?.soundEnabled ?? init.soundEnabled ?? true
+  );
+
+  const toggleSound = () => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      if (typeof setAppSettings === 'function') {
+        setAppSettings((s) => ({ ...s, soundEnabled: next }));
+      }
+      return next;
+    });
+  };
 
   // Maç Puan ve Tur Durumu
   const [scoreA, setScoreA] = useState(init.scoreA ?? 0);
@@ -630,7 +642,7 @@ export default function TabooGame({ onBack }) {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setSoundEnabled((s) => !s)}
+              onClick={toggleSound}
               className="nb-btn bg-paper p-1.5"
               title="Sesi Aç/Kapat"
             >
@@ -750,7 +762,7 @@ export default function TabooGame({ onBack }) {
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setSoundEnabled((s) => !s)}
+                onClick={toggleSound}
                 className="nb-btn bg-paper p-1.5"
               >
                 {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}

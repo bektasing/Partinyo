@@ -1,5 +1,14 @@
 import React, { useState, useEffect } from 'react';
 
+function getAppSettings() {
+  try {
+    const raw = localStorage.getItem('oyun_gecesi_settings');
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
 // Yanlışlıkla basılmasını önleyen çift doğrulamalı buton:
 // İlk dokunuş "emin misin?" uyarısına geçer, ikinci dokunuş işlemi onaylar.
 export default function ConfirmButton({
@@ -26,10 +35,34 @@ export default function ConfirmButton({
       type="button"
       disabled={disabled}
       onClick={() => {
+        const settings = getAppSettings();
+        const useDoubleConfirm = settings.doubleConfirm !== false;
+        const useVibration = settings.vibrationEnabled !== false;
+
+        if (!useDoubleConfirm) {
+          if (useVibration && navigator.vibrate) {
+            try {
+              navigator.vibrate(25);
+            } catch {}
+          }
+          onConfirm();
+          return;
+        }
+
         if (armed) {
+          if (useVibration && navigator.vibrate) {
+            try {
+              navigator.vibrate(35);
+            } catch {}
+          }
           setArmed(false);
           onConfirm();
         } else {
+          if (useVibration && navigator.vibrate) {
+            try {
+              navigator.vibrate(15);
+            } catch {}
+          }
           setArmed(true);
         }
       }}
