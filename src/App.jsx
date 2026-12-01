@@ -3,10 +3,8 @@ import {
   Users,
   Smartphone,
   ArrowRight,
-  Lock,
   Drama,
   Ban,
-  Hand,
   Moon,
   Settings,
   Gamepad2,
@@ -22,6 +20,8 @@ import {
   Trash2,
   RotateCcw,
   Check,
+  Info,
+  Sparkles,
 } from 'lucide-react';
 import ImposterGame from './components/ImposterGame';
 import VampireGame from './components/VampireGame';
@@ -80,17 +80,6 @@ const GAMES = [
     available: true,
     color: 'bg-pop-blue',
     icon: Ban,
-    tilt: '-rotate-1',
-  },
-  {
-    id: 'kim-daha-cok',
-    title: 'Kim Daha Çok?',
-    description: 'Soruyu oku, herkes aynı anda birini göstersin!',
-    players: '3-12 Kişi',
-    device: 'Tek Telefon',
-    available: false,
-    color: 'bg-pop-green',
-    icon: Hand,
     tilt: '-rotate-1',
   },
 ];
@@ -351,24 +340,12 @@ export default function App() {
                   <button
                     key={game.id}
                     type="button"
-                    disabled={!game.available}
-                    onClick={() => game.available && handleSelectGame(game.id)}
-                    className={`group relative w-full text-left nb-box ${game.color} p-5 transition-transform duration-100 ${
-                      game.available
-                        ? `${game.tilt} cursor-pointer hover:rotate-0 hover:-translate-y-1 active:translate-x-1 active:translate-y-1 active:shadow-none`
-                        : 'opacity-60 grayscale-[40%] cursor-not-allowed'
-                    }`}
+                    onClick={() => handleSelectGame(game.id)}
+                    className={`group relative w-full text-left nb-box ${game.color} p-5 transition-transform duration-100 ${game.tilt} cursor-pointer hover:rotate-0 hover:-translate-y-1 active:translate-x-1 active:translate-y-1 active:shadow-none`}
                   >
-                    {!game.available && (
-                      <span className="absolute -top-3 right-4 bg-ink text-paper text-[11px] font-bold px-2.5 py-1 rounded-md flex items-center gap-1 rotate-3">
-                        <Lock className="w-3 h-3" /> YAKINDA
-                      </span>
-                    )}
-                    {game.available && (
-                      <span className="absolute -top-3 right-4 bg-pop-yellow nb-border text-[11px] font-bold px-2.5 py-0.5 rounded-md rotate-3">
-                        OYNA!
-                      </span>
-                    )}
+                    <span className="absolute -top-3 right-4 bg-pop-yellow nb-border text-[11px] font-bold px-2.5 py-0.5 rounded-md rotate-3">
+                      OYNA!
+                    </span>
 
                     <div className="flex items-start gap-4">
                       <div className="shrink-0 w-14 h-14 bg-paper nb-border rounded-xl flex items-center justify-center">
@@ -389,15 +366,18 @@ export default function App() {
                           <Smartphone className="w-3.5 h-3.5" strokeWidth={2.5} /> {game.device}
                         </span>
                       </div>
-                      {game.available && (
-                        <span className="w-10 h-10 bg-ink text-paper rounded-full flex items-center justify-center group-hover:translate-x-1 transition-transform">
-                          <ArrowRight className="w-5 h-5" strokeWidth={3} />
-                        </span>
-                      )}
+                      <span className="w-10 h-10 bg-ink text-paper rounded-full flex items-center justify-center group-hover:translate-x-1 transition-transform">
+                        <ArrowRight className="w-5 h-5" strokeWidth={3} />
+                      </span>
                     </div>
                   </button>
                 );
               })}
+
+              <div className="nb-border border-dashed bg-paper/70 rounded-2xl px-4 py-3 flex items-center justify-center gap-2 text-xs font-bold text-ink/70">
+                <Sparkles className="w-4 h-4 shrink-0" strokeWidth={2.5} />
+                <span>Yeni parti oyunları güncellemelerle eklenecek.</span>
+              </div>
             </div>
           </>
         ) : (
@@ -666,12 +646,33 @@ export default function App() {
                 </ConfirmButton>
               )}
             </div>
+            {/* 4. Hakkında & Gizlilik */}
+            <div className="nb-box bg-paper p-4 space-y-2">
+              <div className="flex items-center justify-between border-b-2 border-ink/10 pb-2">
+                <h2 className="font-display text-base flex items-center gap-2">
+                  <Info className="w-4 h-4" strokeWidth={2.5} /> HAKKINDA & GİZLİLİK
+                </h2>
+                <span className="nb-border bg-cream px-2 py-0.5 rounded-md text-[11px] font-black">
+                  v0.1.0
+                </span>
+              </div>
+              <p className="text-xs font-medium text-ink/80 leading-relaxed">
+                Oyun Gecesi tamamen <strong>çevrimdışı (internetsiz)</strong> çalışır. Hesap
+                gerektirmez, reklam içermez ve hiçbir kişisel veri toplamaz veya dış sunuculara
+                göndermez.
+              </p>
+              <p className="text-xs font-medium text-ink/70 leading-relaxed">
+                Kayıtlı oyuncu isimleri, oyun ayarları ve devam eden tur bilgileri yalnızca kendi
+                cihazınızda saklanır ve yukarıdaki &ldquo;Tüm Verileri Sıfırla&rdquo; tuşuyla
+                istediğiniz an silinebilir.
+              </p>
+            </div>
           </div>
         )}
       </main>
 
       <footer className="mt-10 text-center text-xs font-bold text-ink/50">
-        OYUN GECESİ © {new Date().getFullYear()} — YENİ OYUNLAR YOLDA
+        OYUN GECESİ © {new Date().getFullYear()} — İNTERNETSİZ PARTİ OYUNLARI
       </footer>
     </div>
   );
