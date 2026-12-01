@@ -1,0 +1,19 @@
+{
+  "appId": "com.oyungecesi.app",
+  "appName": "Oyun Gecesi",
+  "webDir": "dist",
+  "backgroundColor": "#FFF4E0",
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#FFF4E0",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#FFF4E0",
+      "overlaysWebView": false
+    }
+  }
+}

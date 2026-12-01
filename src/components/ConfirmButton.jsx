@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { triggerHaptic } from '../utils/platform';
 
 function getAppSettings() {
   try {
@@ -40,29 +41,17 @@ export default function ConfirmButton({
         const useVibration = settings.vibrationEnabled !== false;
 
         if (!useDoubleConfirm) {
-          if (useVibration && navigator.vibrate) {
-            try {
-              navigator.vibrate(25);
-            } catch {}
-          }
+          if (useVibration) triggerHaptic('medium');
           onConfirm();
           return;
         }
 
         if (armed) {
-          if (useVibration && navigator.vibrate) {
-            try {
-              navigator.vibrate(35);
-            } catch {}
-          }
+          if (useVibration) triggerHaptic('heavy');
           setArmed(false);
           onConfirm();
         } else {
-          if (useVibration && navigator.vibrate) {
-            try {
-              navigator.vibrate(15);
-            } catch {}
-          }
+          if (useVibration) triggerHaptic('light');
           setArmed(true);
         }
       }}

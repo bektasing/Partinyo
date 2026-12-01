@@ -27,6 +27,12 @@ import ImposterGame from './components/ImposterGame';
 import VampireGame from './components/VampireGame';
 import TabooGame from './components/TabooGame';
 import ConfirmButton from './components/ConfirmButton';
+import {
+  enableKeepAwakeEffect,
+  initNativeUI,
+  isFullscreenSupported,
+  isHapticsSupported,
+} from './utils/platform';
 
 const SETTINGS_KEY = 'oyun_gecesi_settings';
 const MAX_SAVED_PLAYERS = 20;
@@ -125,13 +131,13 @@ export default function App() {
   );
   const [resetNotice, setResetNotice] = useState(false);
 
-  const fullscreenSupported = Boolean(
-    typeof document !== 'undefined' &&
-      (document.fullscreenEnabled || document.webkitFullscreenEnabled)
-  );
-  const vibrationSupported = Boolean(
-    typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
-  );
+  const fullscreenSupported = isFullscreenSupported();
+  const vibrationSupported = isHapticsSupported();
+
+  // Native mobil açılışta StatusBar & SplashScreen yapılandırması
+  useEffect(() => {
+    initNativeUI();
+  }, []);
 
   useEffect(() => {
     try {
@@ -161,30 +167,8 @@ export default function App() {
     }
   }, [appSettings]);
 
-  // Ekranı uyanık tutma (Wake Lock API)
-  useEffect(() => {
-    if (!appSettings.keepAwake || !('wakeLock' in navigator)) return undefined;
-    let wakeLock = null;
-
-    const requestWakeLock = async () => {
-      try {
-        if (document.visibilityState === 'visible') {
-          wakeLock = await navigator.wakeLock.request('screen');
-        }
-      } catch {
-        // Desteklenmiyorsa veya izin verilmediyse yok say
-      }
-    };
-
-    requestWakeLock();
-    document.addEventListener('visibilitychange', requestWakeLock);
-    return () => {
-      document.removeEventListener('visibilitychange', requestWakeLock);
-      if (wakeLock) {
-        wakeLock.release().catch(() => {});
-      }
-    };
-  }, [appSettings.keepAwake]);
+  // Ekranı uyanık tutma (Native KeepAwake + Web Wake Lock API)
+  useEffect(() => enableKeepAwakeEffect(appSettings.keepAwake), [appSettings.keepAwake]);
 
   // Tam ekran durumu takibi
   useEffect(() => {

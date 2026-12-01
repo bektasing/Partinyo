@@ -1,5 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Maximize2, Minimize2 } from 'lucide-react';
+import {
+  isFullscreenSupported,
+  registerNativeBackHandler,
+} from '../utils/platform';
 
 /**
  * Oyun içindeyken:
@@ -35,12 +39,16 @@ export function useBrowserGuard(onBackAttempt) {
 
     window.addEventListener('popstate', handlePopState);
     window.addEventListener('contextmenu', handleContextMenu);
+    const removeNativeBack = registerNativeBackHandler(() => {
+      if (callbackRef.current) callbackRef.current();
+    });
 
     return () => {
       document.documentElement.style.overflow = prevHtmlOverflow;
       document.body.style.overflow = prevBodyOverflow;
       window.removeEventListener('popstate', handlePopState);
       window.removeEventListener('contextmenu', handleContextMenu);
+      removeNativeBack();
     };
   }, []);
 }
@@ -53,10 +61,7 @@ export function FullscreenButton() {
   const [supported, setSupported] = useState(false);
 
   useEffect(() => {
-    const canFullscreen = Boolean(
-      document.fullscreenEnabled || document.webkitFullscreenEnabled
-    );
-    setSupported(canFullscreen);
+    setSupported(isFullscreenSupported());
 
     const onChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
