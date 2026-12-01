@@ -18,6 +18,7 @@ import ConfirmDialog from './ConfirmDialog';
 import ConfirmButton from './ConfirmButton';
 import { useBrowserGuard, FullscreenButton } from './BrowserGuard';
 import { IMPOSTER_WORDS } from '../data/imposterWords';
+import { playGameSound } from '../utils/sound';
 
 // Oyuncu rozetleri için sırayla dönen renkler
 const PLAYER_COLORS = [
@@ -74,7 +75,7 @@ const loadSavedImposterState = () => {
   }
 };
 
-export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) {
+export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers, appSettings }) {
   const savedInitialState = loadSavedImposterState();
   // Aşamalar: 'setup' | 'pass' | 'discussion' | 'revealed'
   const [phase, setPhase] = useState(() => savedInitialState?.phase || 'setup');
@@ -207,6 +208,9 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
 
   const handleHoldStart = (e) => {
     e.preventDefault();
+    if (!isHoldingCard) {
+      playGameSound('flip', appSettings?.soundEnabled !== false);
+    }
     setIsHoldingCard(true);
     setHasSeenCurrentCard(true);
   };
@@ -226,6 +230,7 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers }) 
 
   const handleRevealImposter = () => {
     setPhase('revealed');
+    playGameSound('win', appSettings?.soundEnabled !== false);
     confetti({
       particleCount: 90,
       spread: 70,

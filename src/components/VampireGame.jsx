@@ -25,6 +25,7 @@ import confetti from 'canvas-confetti';
 import ConfirmDialog from './ConfirmDialog';
 import ConfirmButton from './ConfirmButton';
 import { useBrowserGuard, FullscreenButton } from './BrowserGuard';
+import { playGameSound } from '../utils/sound';
 import {
   ROLES,
   ROLE_ORDER,
@@ -74,7 +75,7 @@ const loadSavedVampireState = () => {
   }
 };
 
-export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
+export default function VampireGame({ onBack, savedPlayers, setSavedPlayers, appSettings }) {
   const savedInitialState = loadSavedVampireState();
   // Aşamalar: setup | reveal | night-handoff | night-player | night-narrator | morning-report | hunter-revenge | day | gameover
   const [phase, setPhase] = useState(() => savedInitialState?.phase || 'setup');
@@ -660,6 +661,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
   const endGame = (w) => {
     setWinner(w);
     setPhase('gameover');
+    playGameSound('win', appSettings?.soundEnabled !== false);
     confetti({
       particleCount: 120,
       spread: 80,
@@ -1038,11 +1040,13 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers }) {
                 key={revealIndex}
                 onMouseDown={(e) => {
                   e.preventDefault();
+                  if (!isHolding) playGameSound('flip', appSettings?.soundEnabled !== false);
                   setIsHolding(true);
                   setHasSeen(true);
                 }}
                 onTouchStart={(e) => {
                   e.preventDefault();
+                  if (!isHolding) playGameSound('flip', appSettings?.soundEnabled !== false);
                   setIsHolding(true);
                   setHasSeen(true);
                 }}

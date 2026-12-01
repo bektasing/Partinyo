@@ -29,6 +29,7 @@ import TabooGame from './components/TabooGame';
 import ConfirmButton from './components/ConfirmButton';
 
 const SETTINGS_KEY = 'oyun_gecesi_settings';
+const MAX_SAVED_PLAYERS = 20;
 
 const DEFAULT_SETTINGS = {
   soundEnabled: true,
@@ -118,8 +119,19 @@ export default function App() {
   });
 
   const [newPlayerName, setNewPlayerName] = useState('');
-  const [isFullscreen, setIsFullscreen] = useState(Boolean(document.fullscreenElement));
+  const [playerError, setPlayerError] = useState('');
+  const [isFullscreen, setIsFullscreen] = useState(
+    Boolean(document.fullscreenElement || document.webkitFullscreenElement)
+  );
   const [resetNotice, setResetNotice] = useState(false);
+
+  const fullscreenSupported = Boolean(
+    typeof document !== 'undefined' &&
+      (document.fullscreenEnabled || document.webkitFullscreenEnabled)
+  );
+  const vibrationSupported = Boolean(
+    typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
+  );
 
   useEffect(() => {
     try {
@@ -216,14 +228,25 @@ export default function App() {
     e.preventDefault();
     const trimmed = newPlayerName.trim();
     if (!trimmed) return;
-    if (!savedPlayers.includes(trimmed)) {
-      setSavedPlayers((prev) => [...prev, trimmed]);
+    if (savedPlayers.length >= MAX_SAVED_PLAYERS) {
+      setPlayerError(`En fazla ${MAX_SAVED_PLAYERS} oyuncu ekleyebilirsiniz.`);
+      return;
     }
+    const alreadyExists = savedPlayers.some(
+      (p) => p.toLocaleLowerCase('tr') === trimmed.toLocaleLowerCase('tr')
+    );
+    if (alreadyExists) {
+      setPlayerError('Bu isimde bir oyuncu zaten kayıtlı.');
+      return;
+    }
+    setSavedPlayers((prev) => [...prev, trimmed]);
     setNewPlayerName('');
+    setPlayerError('');
   };
 
   const handleRemovePlayer = (name) => {
     setSavedPlayers((prev) => prev.filter((p) => p !== name));
+    setPlayerError('');
   };
 
   const handleResetAllData = () => {
@@ -235,6 +258,7 @@ export default function App() {
       localStorage.removeItem(SETTINGS_KEY);
     } catch {}
     setSavedPlayers([]);
+    setPlayerError('');
     setAppSettings(DEFAULT_SETTINGS);
     setResetNotice(true);
     setTimeout(() => setResetNotice(false), 2500);
@@ -246,6 +270,7 @@ export default function App() {
         onBack={handleBackToLobby}
         savedPlayers={savedPlayers}
         setSavedPlayers={setSavedPlayers}
+        appSettings={appSettings}
       />
     );
   }
@@ -256,6 +281,7 @@ export default function App() {
         onBack={handleBackToLobby}
         savedPlayers={savedPlayers}
         setSavedPlayers={setSavedPlayers}
+        appSettings={appSettings}
       />
     );
   }
@@ -276,20 +302,10 @@ export default function App() {
     <div className="min-h-dvh max-w-md mx-auto px-5 py-8 flex flex-col">
       {/* Logo / Başlık */}
       <header className="mb-7 mt-2">
-        <div className="flex items-center justify-between mb-4">
+        <div className="mb-4">
           <div className="inline-block nb-border nb-shadow-sm bg-pop-yellow rounded-full px-3 py-1 text-xs font-bold -rotate-2">
             ★ ARKADAŞLARLA PARTİ OYUNLARI
           </div>
-          <button
-            type="button"
-            onClick={() => setMenuTab((t) => (t === 'settings' ? 'games' : 'settings'))}
-            className={`nb-btn p-2.5 flex items-center justify-center ${
-              menuTab === 'settings' ? 'bg-pop-yellow' : 'bg-paper'
-            }`}
-            title="Ayarlar"
-          >
-            <Settings className="w-5 h-5" strokeWidth={2.5} />
-          </button>
         </div>
 
         <h1 className="font-display text-[3.4rem] leading-[0.9] tracking-tight">
@@ -445,18 +461,29 @@ export default function App() {
                   <div className="min-w-0">
                     <div className="font-display text-xs">TİTREŞİM</div>
                     <p className="text-xs font-medium text-ink/70 leading-tight">
-                      Buton onaylarında dokunsal geri bildirim
+                      {vibrationSupported
+                        ? 'Buton onaylarında dokunsal geri bildirim'
+                        : 'Bu tarayıcıda desteklenmiyor'}
                     </p>
                   </div>
                 </div>
                 <button
                   type="button"
+                  disabled={!vibrationSupported}
                   onClick={() => toggleSetting('vibrationEnabled')}
                   className={`nb-btn px-3 py-1.5 text-xs shrink-0 ${
-                    appSettings.vibrationEnabled ? 'bg-pop-green' : 'bg-cream'
+                    !vibrationSupported
+                      ? 'bg-cream opacity-60'
+                      : appSettings.vibrationEnabled
+                      ? 'bg-pop-green'
+                      : 'bg-cream'
                   }`}
                 >
-                  {appSettings.vibrationEnabled ? 'AÇIK' : 'KAPALI'}
+                  {!vibrationSupported
+                    ? 'YOK'
+                    : appSettings.vibrationEnabled
+                    ? 'AÇIK'
+                    : 'KAPALI'}
                 </button>
               </div>
 
@@ -508,49 +535,53 @@ export default function App() {
                 </button>
               </div>
 
-              {/* Otomatik Tam Ekran */}
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 bg-pop-purple nb-border rounded-xl flex items-center justify-center shrink-0">
-                    {isFullscreen ? (
-                      <Minimize2 className="w-5 h-5" strokeWidth={2.5} />
-                    ) : (
-                      <Maximize2 className="w-5 h-5" strokeWidth={2.5} />
-                    )}
+              {/* Otomatik Tam Ekran (yalnızca destekleyen cihazlarda gösterilir) */}
+              {fullscreenSupported && (
+                <>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 bg-pop-purple nb-border rounded-xl flex items-center justify-center shrink-0">
+                        {isFullscreen ? (
+                          <Minimize2 className="w-5 h-5" strokeWidth={2.5} />
+                        ) : (
+                          <Maximize2 className="w-5 h-5" strokeWidth={2.5} />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-display text-xs">OTOMATİK TAM EKRAN</div>
+                        <p className="text-xs font-medium text-ink/70 leading-tight">
+                          Oyuna girerken tam ekran modunu açar
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => toggleSetting('autoFullscreen')}
+                      className={`nb-btn px-3 py-1.5 text-xs shrink-0 ${
+                        appSettings.autoFullscreen ? 'bg-pop-green' : 'bg-cream'
+                      }`}
+                    >
+                      {appSettings.autoFullscreen ? 'AÇIK' : 'KAPALI'}
+                    </button>
                   </div>
-                  <div className="min-w-0">
-                    <div className="font-display text-xs">OTOMATİK TAM EKRAN</div>
-                    <p className="text-xs font-medium text-ink/70 leading-tight">
-                      Oyuna girerken tam ekran modunu açar
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => toggleSetting('autoFullscreen')}
-                  className={`nb-btn px-3 py-1.5 text-xs shrink-0 ${
-                    appSettings.autoFullscreen ? 'bg-pop-green' : 'bg-cream'
-                  }`}
-                >
-                  {appSettings.autoFullscreen ? 'AÇIK' : 'KAPALI'}
-                </button>
-              </div>
 
-              <button
-                type="button"
-                onClick={toggleFullscreen}
-                className="w-full nb-btn bg-cream py-2.5 text-xs flex items-center justify-center gap-2 mt-1"
-              >
-                {isFullscreen ? (
-                  <>
-                    <Minimize2 className="w-4 h-4" strokeWidth={2.5} /> TAM EKRANDAN ÇIK
-                  </>
-                ) : (
-                  <>
-                    <Maximize2 className="w-4 h-4" strokeWidth={2.5} /> ŞİMDİ TAM EKRAN YAP
-                  </>
-                )}
-              </button>
+                  <button
+                    type="button"
+                    onClick={toggleFullscreen}
+                    className="w-full nb-btn bg-cream py-2.5 text-xs flex items-center justify-center gap-2 mt-1"
+                  >
+                    {isFullscreen ? (
+                      <>
+                        <Minimize2 className="w-4 h-4" strokeWidth={2.5} /> TAM EKRANDAN ÇIK
+                      </>
+                    ) : (
+                      <>
+                        <Maximize2 className="w-4 h-4" strokeWidth={2.5} /> ŞİMDİ TAM EKRAN YAP
+                      </>
+                    )}
+                  </button>
+                </>
+              )}
             </div>
 
             {/* 2. Ortak Oyuncu Kadrosu Yönetimi */}
@@ -563,7 +594,7 @@ export default function App() {
                   </p>
                 </div>
                 <span className="nb-border bg-pop-yellow px-2.5 py-0.5 rounded-full text-xs font-black">
-                  {savedPlayers.length} Kişi
+                  {savedPlayers.length}/{MAX_SAVED_PLAYERS}
                 </span>
               </div>
 
@@ -572,17 +603,27 @@ export default function App() {
                   type="text"
                   maxLength={18}
                   value={newPlayerName}
-                  onChange={(e) => setNewPlayerName(e.target.value)}
+                  onChange={(e) => {
+                    setNewPlayerName(e.target.value);
+                    if (playerError) setPlayerError('');
+                  }}
                   placeholder="Yeni oyuncu adı..."
                   className="flex-1 bg-cream nb-border rounded-xl px-3 py-2 text-xs font-bold focus:outline-none"
                 />
                 <button
                   type="submit"
+                  disabled={savedPlayers.length >= MAX_SAVED_PLAYERS || !newPlayerName.trim()}
                   className="nb-btn bg-pop-green px-3.5 py-2 text-xs flex items-center gap-1 shrink-0"
                 >
                   <Plus className="w-4 h-4" strokeWidth={3} /> EKLE
                 </button>
               </form>
+
+              {playerError && (
+                <div className="bg-pop-red text-paper nb-border rounded-lg px-3 py-1.5 text-xs font-bold animate-nb-pop">
+                  ⚠ {playerError}
+                </div>
+              )}
 
               {savedPlayers.length === 0 ? (
                 <div className="bg-cream nb-border rounded-xl p-3 text-center text-xs font-semibold text-ink/60">
