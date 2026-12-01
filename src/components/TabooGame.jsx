@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Ban,
   Check,
   SkipForward,
@@ -14,12 +15,14 @@ import {
   BookOpen,
   Clock,
   Sparkles,
+  Undo2,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { TABOO_CARDS, TABOO_RULE_CATEGORIES } from '../data/tabooCards';
 import ConfirmDialog from './ConfirmDialog';
 import ConfirmButton from './ConfirmButton';
 import { useBrowserGuard, FullscreenButton } from './BrowserGuard';
+import { playGameSound } from '../utils/sound';
 
 const STORAGE_KEY = 'oyun_gecesi_taboo_state';
 
@@ -57,10 +60,8 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
   }
   const init = savedState.current || {};
 
-  // Ekran Durumu: setup | ready | playing | gameover
-  const [phase, setPhase] = useState(
-    init.phase === 'summary' ? 'ready' : init.phase || 'setup'
-  );
+  // Ekran Durumu: setup | ready | playing | summary | gameover
+  const [phase, setPhase] = useState(init.phase || 'setup');
   const [setupTab, setSetupTab] = useState(
     init.setupTab === 'rules' ? 'rules' : 'settings'
   );
@@ -106,11 +107,13 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
     init.phase === 'playing' ? true : Boolean(init.isPaused)
   );
   const [passesLeft, setPassesLeft] = useState(init.passesLeft ?? 3);
+  const [turnHistory, setTurnHistory] = useState(() =>
+    Array.isArray(init.turnHistory) ? init.turnHistory : []
+  );
 
   // Çıkış Onay Modalı, Buton Debounce ve Sayaç Ref'leri
   const [confirmModal, setConfirmModal] = useState(null); // 'lobby' | 'setup' | null
   const lastActionRef = useRef(0);
-  const audioCtxRef = useRef(null);
   const timeLeftRef = useRef(timeLeft);
   const turnEndedRef = useRef(false);
 
@@ -118,86 +121,10 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
     timeLeftRef.current = timeLeft;
   }, [timeLeft]);
 
-  // Web Audio API ile ses efektleri
+  // Ortak Web Audio API ses efektleri
   const playSound = useCallback(
     (type) => {
-      if (!soundEnabled) return;
-      try {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContext) return;
-        if (!audioCtxRef.current) {
-          audioCtxRef.current = new AudioContext();
-        }
-        const ctx = audioCtxRef.current;
-        if (ctx.state === 'suspended') {
-          ctx.resume();
-        }
-        const now = ctx.currentTime;
-
-        if (type === 'dogru') {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(523.25, now);
-          osc.frequency.setValueAtTime(659.25, now + 0.08);
-          osc.frequency.setValueAtTime(783.99, now + 0.16);
-          gain.gain.setValueAtTime(0.18, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.33);
-        } else if (type === 'tabu') {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(150, now);
-          osc.frequency.linearRampToValueAtTime(110, now + 0.35);
-          gain.gain.setValueAtTime(0.22, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.4);
-        } else if (type === 'pas') {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(380, now);
-          osc.frequency.exponentialRampToValueAtTime(240, now + 0.15);
-          gain.gain.setValueAtTime(0.14, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.17);
-        } else if (type === 'tick') {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(880, now);
-          gain.gain.setValueAtTime(0.08, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.07);
-        } else if (type === 'timeup') {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'square';
-          osc.frequency.setValueAtTime(220, now);
-          osc.frequency.setValueAtTime(174.61, now + 0.2);
-          gain.gain.setValueAtTime(0.2, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.56);
-        }
-      } catch {
-        // Ses hatasını yok say
-      }
+      playGameSound(type, soundEnabled);
     },
     [soundEnabled]
   );
@@ -237,6 +164,7 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
         timeLeft: timeLeftRef.current,
         isPaused,
         passesLeft,
+        turnHistory,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(stateToSave));
     } catch {
@@ -261,6 +189,7 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
     cardCursor,
     isPaused,
     passesLeft,
+    turnHistory,
   ]);
 
   useEffect(() => {
@@ -296,9 +225,15 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
     }
   }, [cardCursor, deckOrder.length]);
 
-  // Süre bittiğinde doğrudan sıradaki takıma (veya oyun sonuna) geç
+  // Süre bittiğinde tur özet ekranına geç
   const finishTurn = useCallback(() => {
     advanceCard();
+    setPhase('summary');
+  }, [advanceCard]);
+
+  // Tur özetinden sıradaki takıma veya oyun sonuna geç
+  const proceedAfterSummary = useCallback(() => {
+    setTurnHistory([]);
     if (activeTeam === 'A') {
       setActiveTeam('B');
       setPhase('ready');
@@ -306,6 +241,7 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
       const reachedTarget = scoreA >= targetScore || scoreB >= targetScore;
       if (reachedTarget || isTieBreaker) {
         if (scoreA !== scoreB) {
+          playSound('win');
           setPhase('gameover');
           return;
         }
@@ -315,7 +251,7 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
       setActiveTeam('A');
       setPhase('ready');
     }
-  }, [activeTeam, advanceCard, isTieBreaker, scoreA, scoreB, targetScore]);
+  }, [activeTeam, isTieBreaker, playSound, scoreA, scoreB, targetScore]);
 
   // Geri sayım sayacı (yalnızca süreyi azaltır, yan etki içermez)
   useEffect(() => {
@@ -383,6 +319,7 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
     setIsTieBreaker(false);
     setTimeLeft(turnDuration);
     setPassesLeft(passLimit);
+    setTurnHistory([]);
     setIsPaused(false);
     setPhase('ready');
   };
@@ -392,15 +329,18 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
     turnEndedRef.current = false;
     setTimeLeft(turnDuration);
     setPassesLeft(passLimit);
+    setTurnHistory([]);
     setIsPaused(false);
     setPhase('playing');
   };
 
-  // Kart aksiyonları (Doğru / Tabu / Pas) — Puanı doğrudan günceller
+  // Kart aksiyonları (Doğru / Tabu / Pas) — Puanı doğrudan günceller ve geçmişe yazar
   const handleCardAction = (actionType) => {
     const now = Date.now();
     if (now - lastActionRef.current < 180) return;
     lastActionRef.current = now;
+
+    let delta = 0;
 
     if (actionType === 'pas') {
       if (passLimit !== -1 && passesLeft <= 0) return;
@@ -409,10 +349,12 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
       }
       playSound('pas');
     } else if (actionType === 'dogru') {
+      delta = 1;
       playSound('dogru');
       if (activeTeam === 'A') setScoreA((s) => s + 1);
       else setScoreB((s) => s + 1);
     } else if (actionType === 'tabu') {
+      delta = tabooPenalty;
       playSound('tabu');
       if (tabooPenalty !== 0) {
         if (activeTeam === 'A') setScoreA((s) => s + tabooPenalty);
@@ -420,7 +362,28 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
       }
     }
 
+    setTurnHistory((prev) => [
+      ...prev,
+      { word: currentCard.word, action: actionType, delta },
+    ]);
     advanceCard();
+  };
+
+  // Son kart aksiyonunu geri al (Undo)
+  const handleUndoLastAction = () => {
+    if (isPaused || turnHistory.length === 0) return;
+    const last = turnHistory[turnHistory.length - 1];
+    setTurnHistory((prev) => prev.slice(0, -1));
+
+    if (last.delta !== 0) {
+      if (activeTeam === 'A') setScoreA((s) => s - last.delta);
+      else setScoreB((s) => s - last.delta);
+    }
+    if (last.action === 'pas' && passLimit !== -1) {
+      setPassesLeft((p) => Math.min(passLimit, p + 1));
+    }
+    setCardCursor((prev) => (prev > 0 ? prev - 1 : 0));
+    playSound('undo');
   };
 
   const displayTeamA = teamAName.trim() || 'A Takımı';
@@ -830,15 +793,26 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
 
           {/* Sade Süre ve Puan Çubuğu */}
           <div className="nb-box bg-paper p-2.5">
-            <div className="flex items-center justify-between mb-1.5">
+            <div className="flex items-center justify-between gap-2 mb-1.5">
               <span
                 className={`nb-border px-2.5 py-0.5 rounded-lg font-display text-base flex items-center gap-1 ${timerColor}`}
               >
                 <Clock className="w-4 h-4" strokeWidth={2.5} /> {timeLeft}s
               </span>
 
-              <div className="nb-border bg-pop-yellow px-3 py-0.5 rounded-lg font-display text-base">
-                PUAN: {activeTeamScore}
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={isPaused || turnHistory.length === 0}
+                  onClick={handleUndoLastAction}
+                  title="Son hamleyi geri al"
+                  className="nb-btn bg-cream px-2.5 py-1 text-xs flex items-center gap-1 disabled:opacity-40"
+                >
+                  <Undo2 className="w-3.5 h-3.5" strokeWidth={3} /> GERİ AL
+                </button>
+                <div className="nb-border bg-pop-yellow px-3 py-0.5 rounded-lg font-display text-base">
+                  PUAN: {activeTeamScore}
+                </div>
               </div>
             </div>
 
@@ -943,6 +917,128 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
           message="Devam eden Tabu maçını sonlandırıp kurulum ekranına dönmek istiyor musunuz?"
           confirmLabel="Evet, Maçı Bitir"
           cancelLabel="Oyuna Dön"
+          onConfirm={() => {
+            setConfirmModal(null);
+            setPhase('setup');
+          }}
+          onCancel={() => setConfirmModal(null)}
+        />
+      </div>
+    );
+  }
+
+  // ==================== 3.5 TUR ÖZETİ EKRANI ====================
+  if (phase === 'summary') {
+    const correctCount = turnHistory.filter((h) => h.action === 'dogru').length;
+    const tabooCount = turnHistory.filter((h) => h.action === 'tabu').length;
+    const passCount = turnHistory.filter((h) => h.action === 'pas').length;
+    const netTurnPoints = turnHistory.reduce((sum, h) => sum + h.delta, 0);
+    const willEndGame =
+      activeTeam === 'B' &&
+      (scoreA >= targetScore || scoreB >= targetScore || isTieBreaker) &&
+      scoreA !== scoreB;
+
+    return (
+      <div className="h-dvh max-h-dvh w-full max-w-md mx-auto px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col justify-between overflow-hidden select-none">
+        {/* Üst Bar */}
+        <div className="flex items-center justify-between shrink-0">
+          <button
+            type="button"
+            onClick={() => setConfirmModal('setup')}
+            className="nb-btn bg-paper px-3 py-1.5 text-xs flex items-center gap-1"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" strokeWidth={3} /> KURULUM
+          </button>
+          <div className="flex items-center gap-2">
+            <FullscreenButton />
+            <span className={`nb-border px-2.5 py-1 rounded-lg text-xs font-black ${activeTeamColor}`}>
+              {activeTeamLabel}
+            </span>
+          </div>
+        </div>
+
+        {/* Tur Özeti Kartı */}
+        <div className="flex-1 min-h-0 flex flex-col gap-3 my-3 overflow-hidden">
+          <div className="nb-box bg-pop-yellow p-4 text-center shrink-0 animate-nb-pop">
+            <div className="text-xs font-black uppercase text-ink/70">⏱️ SÜRE BİTTİ</div>
+            <h2 className="font-display text-2xl leading-tight mt-0.5">
+              {netTurnPoints >= 0 ? `+${netTurnPoints}` : netTurnPoints} PUAN
+            </h2>
+            <div className="grid grid-cols-3 gap-2 mt-3">
+              <div className="bg-pop-green nb-border rounded-xl py-1.5">
+                <div className="font-display text-lg leading-none">{correctCount}</div>
+                <div className="text-[10px] font-black mt-0.5">DOĞRU</div>
+              </div>
+              <div className="bg-pop-red text-paper nb-border rounded-xl py-1.5">
+                <div className="font-display text-lg leading-none">{tabooCount}</div>
+                <div className="text-[10px] font-black mt-0.5">TABU</div>
+              </div>
+              <div className="bg-paper nb-border rounded-xl py-1.5">
+                <div className="font-display text-lg leading-none">{passCount}</div>
+                <div className="text-[10px] font-black mt-0.5">PAS</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Bu Turda Oynanan Kelimeler */}
+          <div className="flex-1 min-h-0 nb-box bg-paper p-3 flex flex-col overflow-hidden">
+            <div className="shrink-0 font-display text-xs text-ink/70 uppercase mb-2">
+              BU TURDAKİ KARTLAR ({turnHistory.length})
+            </div>
+            {turnHistory.length === 0 ? (
+              <div className="flex-1 flex items-center justify-center text-xs font-semibold text-ink/50 text-center">
+                Bu turda tamamlanan kart olmadı.
+              </div>
+            ) : (
+              <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-1.5 pr-0.5">
+                {turnHistory.map((item, idx) => (
+                  <div
+                    key={`${item.word}-${idx}`}
+                    className="nb-border bg-cream rounded-xl px-3 py-2 flex items-center justify-between text-xs font-bold"
+                  >
+                    <span className="truncate pr-2">{item.word}</span>
+                    <span
+                      className={`shrink-0 nb-border rounded-md px-2 py-0.5 text-[10px] font-black ${
+                        item.action === 'dogru'
+                          ? 'bg-pop-green text-ink'
+                          : item.action === 'tabu'
+                          ? 'bg-pop-red text-paper'
+                          : 'bg-pop-yellow text-ink'
+                      }`}
+                    >
+                      {item.action === 'dogru'
+                        ? 'DOĞRU +1'
+                        : item.action === 'tabu'
+                        ? tabooPenalty === 0
+                          ? 'TABU'
+                          : `TABU ${tabooPenalty}`
+                        : 'PAS'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Devam Butonu */}
+        <div className="pt-1 shrink-0">
+          <button
+            type="button"
+            onClick={proceedAfterSummary}
+            className="w-full nb-btn bg-pop-green py-3.5 text-sm tracking-wide flex items-center justify-center gap-2"
+          >
+            <span>{willEndGame ? 'MAÇ SONUCUNU GÖR' : 'SIRADAKİ TAKIMA GEÇ'}</span>
+            <ArrowRight className="w-5 h-5" strokeWidth={3} />
+          </button>
+        </div>
+
+        <ConfirmDialog
+          open={confirmModal === 'setup'}
+          title="Kuruluma Dönülsün mü?"
+          message="Mevcut Tabu maçını bitirip kurulum ekranına dönmek istiyor musunuz?"
+          confirmLabel="Evet, Maçı Bitir"
+          cancelLabel="Oyuna Devam Et"
           onConfirm={() => {
             setConfirmModal(null);
             setPhase('setup');
