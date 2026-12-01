@@ -32,6 +32,19 @@ function shuffleArray(array) {
   return arr;
 }
 
+function createShuffledDeckOrder() {
+  const indices = Array.from({ length: TABOO_CARDS.length }, (_, i) => i);
+  return shuffleArray(indices);
+}
+
+function isValidDeckOrder(order) {
+  return (
+    Array.isArray(order) &&
+    order.length === TABOO_CARDS.length &&
+    order.every((idx) => Number.isInteger(idx) && idx >= 0 && idx < TABOO_CARDS.length)
+  );
+}
+
 export default function TabooGame({ onBack, appSettings, setAppSettings }) {
   const savedState = useRef(null);
   if (savedState.current === null) {
@@ -83,11 +96,9 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
   const [activeTeam, setActiveTeam] = useState(init.activeTeam || 'A'); // 'A' | 'B'
   const [isTieBreaker, setIsTieBreaker] = useState(init.isTieBreaker ?? false);
 
-  // Deste ve Aktif Tur Durumu
-  const [deck, setDeck] = useState(() =>
-    Array.isArray(init.deck) && init.deck.length >= TABOO_CARDS.length
-      ? init.deck
-      : shuffleArray(TABOO_CARDS)
+  // Deste ve Aktif Tur Durumu (localStorage'da yalnızca indeks dizisi tutulur)
+  const [deckOrder, setDeckOrder] = useState(() =>
+    isValidDeckOrder(init.deckOrder) ? init.deckOrder : createShuffledDeckOrder()
   );
   const [cardCursor, setCardCursor] = useState(init.cardCursor ?? 0);
   const [timeLeft, setTimeLeft] = useState(init.timeLeft ?? 60);
@@ -96,10 +107,16 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
   );
   const [passesLeft, setPassesLeft] = useState(init.passesLeft ?? 3);
 
-  // Çıkış Onay Modalı ve Buton Debounce
+  // Çıkış Onay Modalı, Buton Debounce ve Sayaç Ref'leri
   const [confirmModal, setConfirmModal] = useState(null); // 'lobby' | 'setup' | null
   const lastActionRef = useRef(0);
   const audioCtxRef = useRef(null);
+  const timeLeftRef = useRef(timeLeft);
+  const turnEndedRef = useRef(false);
+
+  useEffect(() => {
+    timeLeftRef.current = timeLeft;
+  }, [timeLeft]);
 
   // Web Audio API ile ses efektleri
   const playSound = useCallback(
@@ -197,8 +214,8 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
 
   useBrowserGuard(handleBackAttempt);
 
-  // Oyun durumunu localStorage'a kaydet
-  useEffect(() => {
+  // Oyun durumunu localStorage'a kaydet (her saniye timeLeft değişiminde diske yazma)
+  const saveStateToStorage = useCallback(() => {
     try {
       const stateToSave = {
         phase,
@@ -215,9 +232,9 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
         roundNumber,
         activeTeam,
         isTieBreaker,
-        deck,
+        deckOrder,
         cardCursor,
-        timeLeft,
+        timeLeft: timeLeftRef.current,
         isPaused,
         passesLeft,
       };
@@ -240,27 +257,44 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
     roundNumber,
     activeTeam,
     isTieBreaker,
-    deck,
+    deckOrder,
     cardCursor,
-    timeLeft,
     isPaused,
     passesLeft,
   ]);
 
-  // Aktif kartı getir
-  const currentCard = deck[cardCursor % deck.length] || TABOO_CARDS[0];
+  useEffect(() => {
+    saveStateToStorage();
+  }, [saveStateToStorage]);
 
-  // Sonraki karta ilerle (deste biterse yeniden karıştır)
-  const advanceCard = useCallback(() => {
-    setCardCursor((prev) => {
-      const next = prev + 1;
-      if (next >= deck.length) {
-        setDeck(shuffleArray(TABOO_CARDS));
-        return 0;
+  // Sekme arka plana alındığında veya kapanırken güncel süreyi kaydet
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') {
+        saveStateToStorage();
       }
-      return next;
-    });
-  }, [deck.length]);
+    };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', saveStateToStorage);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', saveStateToStorage);
+    };
+  }, [saveStateToStorage]);
+
+  // Aktif kartı getir
+  const currentCardIndex = deckOrder[cardCursor % deckOrder.length] ?? 0;
+  const currentCard = TABOO_CARDS[currentCardIndex] || TABOO_CARDS[0];
+
+  // Sonraki karta ilerle (deste biterse yeniden karıştır; updater içinde yan etki yok)
+  const advanceCard = useCallback(() => {
+    if (cardCursor + 1 >= deckOrder.length) {
+      setDeckOrder(createShuffledDeckOrder());
+      setCardCursor(0);
+    } else {
+      setCardCursor((prev) => prev + 1);
+    }
+  }, [cardCursor, deckOrder.length]);
 
   // Süre bittiğinde doğrudan sıradaki takıma (veya oyun sonuna) geç
   const finishTurn = useCallback(() => {
@@ -283,27 +317,35 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
     }
   }, [activeTeam, advanceCard, isTieBreaker, scoreA, scoreB, targetScore]);
 
-  // Geri sayım sayacı
+  // Geri sayım sayacı (yalnızca süreyi azaltır, yan etki içermez)
   useEffect(() => {
-    if (phase !== 'playing' || isPaused) return;
+    if (phase !== 'playing' || isPaused) return undefined;
 
     const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          playSound('timeup');
-          finishTurn();
-          return 0;
-        }
-        if (prev <= 6) {
-          playSound('tick');
-        }
-        return prev - 1;
-      });
+      setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [phase, isPaused, playSound, finishTurn]);
+  }, [phase, isPaused]);
+
+  // Süre uyarı sesleri ve süre bitimi (StrictMode güvenli)
+  useEffect(() => {
+    if (phase !== 'playing' || isPaused) return;
+
+    if (timeLeft > 0) {
+      turnEndedRef.current = false;
+      if (timeLeft <= 5) {
+        playSound('tick');
+      }
+      return;
+    }
+
+    if (!turnEndedRef.current) {
+      turnEndedRef.current = true;
+      playSound('timeup');
+      finishTurn();
+    }
+  }, [timeLeft, phase, isPaused, playSound, finishTurn]);
 
   // Oyun sonu konfeti
   useEffect(() => {
@@ -331,7 +373,8 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
 
   // Oyunu Başlat
   const startNewGame = () => {
-    setDeck(shuffleArray(TABOO_CARDS));
+    turnEndedRef.current = false;
+    setDeckOrder(createShuffledDeckOrder());
     setCardCursor(0);
     setScoreA(0);
     setScoreB(0);
@@ -346,6 +389,7 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
 
   // Turu Başlat
   const startTurn = () => {
+    turnEndedRef.current = false;
     setTimeLeft(turnDuration);
     setPassesLeft(passLimit);
     setIsPaused(false);
