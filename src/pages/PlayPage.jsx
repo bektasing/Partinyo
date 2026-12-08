@@ -298,7 +298,7 @@ export default function PlayPage() {
   }
 
   return (
-    <div className="min-h-dvh max-w-md mx-auto px-5 py-8 flex flex-col">
+    <div className="min-h-dvh max-w-md mx-auto px-5 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col">
       {/* Web ortamında ana sayfaya dönüş linki */}
       {!isNative && (
         <div className="mb-4">
@@ -690,7 +690,7 @@ export default function PlayPage() {
                   <Info className="w-4 h-4" strokeWidth={2.5} /> HAKKINDA & GİZLİLİK
                 </h2>
                 <span className="nb-border bg-cream px-2 py-0.5 rounded-md text-[11px] font-black">
-                  v0.1.0
+                  v1.0.0
                 </span>
               </div>
               <p className="text-xs font-medium text-ink/80 leading-relaxed">
