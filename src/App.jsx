@@ -34,7 +34,7 @@ import {
   isHapticsSupported,
 } from './utils/platform';
 
-const SETTINGS_KEY = 'oyun_gecesi_settings';
+const SETTINGS_KEY = 'partinyo_settings';
 const MAX_SAVED_PLAYERS = 20;
 
 const DEFAULT_SETTINGS = {
@@ -87,7 +87,7 @@ const GAMES = [
 export default function App() {
   const [activeGame, setActiveGame] = useState(() => {
     try {
-      return localStorage.getItem('oyun_gecesi_active_game') || null;
+      return localStorage.getItem('partinyo_active_game') || null;
     } catch {
       return null;
     }
@@ -97,7 +97,7 @@ export default function App() {
 
   const [savedPlayers, setSavedPlayers] = useState(() => {
     try {
-      const raw = localStorage.getItem('oyun_gecesi_players');
+      const raw = localStorage.getItem('partinyo_players');
       return raw ? JSON.parse(raw) : [];
     } catch {
       return [];
@@ -131,9 +131,9 @@ export default function App() {
   useEffect(() => {
     try {
       if (activeGame) {
-        localStorage.setItem('oyun_gecesi_active_game', activeGame);
+        localStorage.setItem('partinyo_active_game', activeGame);
       } else {
-        localStorage.removeItem('oyun_gecesi_active_game');
+        localStorage.removeItem('partinyo_active_game');
       }
     } catch {
       // depolama hatalarını yok say
@@ -142,7 +142,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('oyun_gecesi_players', JSON.stringify(savedPlayers));
+      localStorage.setItem('partinyo_players', JSON.stringify(savedPlayers));
     } catch {
       // depolama hatalarını yok say
     }
@@ -189,10 +189,10 @@ export default function App() {
 
   const handleBackToLobby = () => {
     try {
-      localStorage.removeItem('oyun_gecesi_active_game');
-      localStorage.removeItem('oyun_gecesi_vampire_state');
-      localStorage.removeItem('oyun_gecesi_imposter_state');
-      localStorage.removeItem('oyun_gecesi_taboo_state');
+      localStorage.removeItem('partinyo_active_game');
+      localStorage.removeItem('partinyo_vampire_state');
+      localStorage.removeItem('partinyo_imposter_state');
+      localStorage.removeItem('partinyo_taboo_state');
     } catch {}
     setActiveGame(null);
   };
@@ -224,10 +224,10 @@ export default function App() {
 
   const handleResetAllData = () => {
     try {
-      localStorage.removeItem('oyun_gecesi_players');
-      localStorage.removeItem('oyun_gecesi_vampire_state');
-      localStorage.removeItem('oyun_gecesi_imposter_state');
-      localStorage.removeItem('oyun_gecesi_taboo_state');
+      localStorage.removeItem('partinyo_players');
+      localStorage.removeItem('partinyo_vampire_state');
+      localStorage.removeItem('partinyo_imposter_state');
+      localStorage.removeItem('partinyo_taboo_state');
       localStorage.removeItem(SETTINGS_KEY);
     } catch {}
     setSavedPlayers([]);
@@ -281,11 +281,9 @@ export default function App() {
           </div>
         </div>
 
-        <h1 className="font-display text-[3.4rem] leading-[0.9] tracking-tight">
-          OYUN
-          <br />
-          <span className="inline-block bg-pop-purple nb-border nb-shadow px-3 mt-2 rotate-1 rounded-xl">
-            GECESİ
+        <h1 className="font-display text-[2.5rem] sm:text-[3rem] leading-none tracking-tight">
+          <span className="inline-block bg-pop-purple nb-border nb-shadow px-4 py-2 -rotate-1 rounded-xl">
+            PARTİNYO
           </span>
         </h1>
 
@@ -657,7 +655,7 @@ export default function App() {
                 </span>
               </div>
               <p className="text-xs font-medium text-ink/80 leading-relaxed">
-                Oyun Gecesi tamamen <strong>çevrimdışı (internetsiz)</strong> çalışır. Hesap
+                Partinyo tamamen <strong>çevrimdışı (internetsiz)</strong> çalışır. Hesap
                 gerektirmez, reklam içermez ve hiçbir kişisel veri toplamaz veya dış sunuculara
                 göndermez.
               </p>
@@ -672,7 +670,7 @@ export default function App() {
       </main>
 
       <footer className="mt-10 text-center text-xs font-bold text-ink/50">
-        OYUN GECESİ © {new Date().getFullYear()} — İNTERNETSİZ PARTİ OYUNLARI
+        PARTİNYO © {new Date().getFullYear()} — İNTERNETSİZ PARTİ OYUNLARI
       </footer>
     </div>
   );

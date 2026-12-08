@@ -64,7 +64,7 @@ const RULES = [
   },
 ];
 
-const IMPOSTER_STORAGE_KEY = 'oyun_gecesi_imposter_state';
+const IMPOSTER_STORAGE_KEY = 'partinyo_imposter_state';
 
 const loadSavedImposterState = () => {
   try {

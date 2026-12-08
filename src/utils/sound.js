@@ -2,7 +2,7 @@ let sharedAudioCtx = null;
 
 function isSoundEnabledInSettings() {
   try {
-    const raw = localStorage.getItem('oyun_gecesi_settings');
+    const raw = localStorage.getItem('partinyo_settings');
     if (!raw) return true;
     const parsed = JSON.parse(raw);
     return parsed.soundEnabled !== false;

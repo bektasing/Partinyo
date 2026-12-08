@@ -25,9 +25,9 @@ export function useBrowserGuard(onBackAttempt) {
     document.body.style.overflow = 'hidden';
 
     // Tarayıcı geri tuşu / kenar kaydırma koruması
-    window.history.pushState({ oyunGecesiGuard: true }, '');
+    window.history.pushState({ partinyoGuard: true }, '');
     const handlePopState = () => {
-      window.history.pushState({ oyunGecesiGuard: true }, '');
+      window.history.pushState({ partinyoGuard: true }, '');
       if (callbackRef.current) callbackRef.current();
     };
 

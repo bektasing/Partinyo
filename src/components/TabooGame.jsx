@@ -24,7 +24,7 @@ import ConfirmButton from './ConfirmButton';
 import { useBrowserGuard, FullscreenButton } from './BrowserGuard';
 import { playGameSound } from '../utils/sound';
 
-const STORAGE_KEY = 'oyun_gecesi_taboo_state';
+const STORAGE_KEY = 'partinyo_taboo_state';
 
 function shuffleArray(array) {
   const arr = [...array];

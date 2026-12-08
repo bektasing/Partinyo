@@ -1,4 +1,4 @@
-package com.oyungecesi.app;
+package com.partinyo.app;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

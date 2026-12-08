@@ -1,6 +1,6 @@
 {
-  "appId": "com.oyungecesi.app",
-  "appName": "Oyun Gecesi",
+  "appId": "com.partinyo.app",
+  "appName": "Partinyo",
   "webDir": "dist",
   "backgroundColor": "#FFF4E0",
   "plugins": {

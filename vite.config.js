@@ -11,8 +11,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'og-image.png'],
       manifest: {
-        name: 'Oyun Gecesi',
-        short_name: 'Oyun Gecesi',
+        name: 'Partinyo',
+        short_name: 'Partinyo',
         description: 'Tek telefonla, internetsiz oynanan arkadaş parti oyunları: İmposter Kim?, Vampir Köylü ve Tabu.',
         lang: 'tr',
         theme_color: '#FFF4E0',

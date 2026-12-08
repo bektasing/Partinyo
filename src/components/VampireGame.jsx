@@ -13,7 +13,7 @@ import GameOverPhase from './vampire/GameOverPhase';
 
 const MIN_PLAYERS = 4;
 const MAX_PLAYERS = 20;
-const VAMPIRE_STORAGE_KEY = 'oyun_gecesi_vampire_state';
+const VAMPIRE_STORAGE_KEY = 'partinyo_vampire_state';
 
 const shuffle = (arr) => {
   const a = [...arr];

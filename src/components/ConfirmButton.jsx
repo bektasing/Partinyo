@@ -3,7 +3,7 @@ import { triggerHaptic } from '../utils/platform';
 
 function getAppSettings() {
   try {
-    const raw = localStorage.getItem('oyun_gecesi_settings');
+    const raw = localStorage.getItem('partinyo_settings');
     return raw ? JSON.parse(raw) : {};
   } catch {
     return {};
