@@ -5,6 +5,8 @@ import {
   registerNativeBackHandler,
 } from '../utils/platform';
 
+let activeGuardCount = 0;
+
 /**
  * Oyun içindeyken:
  * 1) Sayfa kaydırmasını (html/body scroll) tamamen kilitler.
@@ -24,10 +26,21 @@ export function useBrowserGuard(onBackAttempt) {
     document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
 
-    // Tarayıcı geri tuşu / kenar kaydırma koruması
-    window.history.pushState({ partinyoGuard: true }, '');
+    activeGuardCount += 1;
+
+    // Tarayıcı geri tuşu / kenar kaydırma koruması (yalnızca oyun aktifken)
+    if (!window.history.state?.partinyoGuard) {
+      window.history.pushState(
+        { ...(window.history.state || {}), partinyoGuard: true },
+        ''
+      );
+    }
+
     const handlePopState = () => {
-      window.history.pushState({ partinyoGuard: true }, '');
+      window.history.pushState(
+        { ...(window.history.state || {}), partinyoGuard: true },
+        ''
+      );
       if (callbackRef.current) callbackRef.current();
     };
 
@@ -49,6 +62,14 @@ export function useBrowserGuard(onBackAttempt) {
       window.removeEventListener('popstate', handlePopState);
       window.removeEventListener('contextmenu', handleContextMenu);
       removeNativeBack();
+
+      activeGuardCount = Math.max(0, activeGuardCount - 1);
+      // Oyun kapandığında eklenen koruma kaydını temizle (StrictMode çift mount'a dayanıklı)
+      setTimeout(() => {
+        if (activeGuardCount === 0 && window.history.state?.partinyoGuard) {
+          window.history.back();
+        }
+      }, 0);
     };
   }, []);
 }
