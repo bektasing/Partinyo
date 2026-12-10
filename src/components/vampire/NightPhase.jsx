@@ -137,7 +137,7 @@ export function NightPlayerPhase({
                         key={target.id}
                         type="button"
                         onClick={() => setCurrentPick(target.id)}
-                        className={`nb-border rounded-xl p-2 text-xs font-bold text-ink cursor-pointer transition-all ${
+                        className={`nb-border rounded-xl p-2 text-xs font-bold text-ink cursor-pointer transition-colors ${
                           currentPick === target.id
                             ? 'bg-pop-yellow translate-x-[2px] translate-y-[2px]'
                             : 'bg-paper hover:bg-slate-100'
@@ -182,7 +182,7 @@ export function NightPlayerPhase({
                         type="button"
                         disabled={disabled}
                         onClick={() => setCurrentPick(target.id)}
-                        className={`nb-border rounded-xl p-2 text-xs font-bold text-ink transition-all ${
+                        className={`nb-border rounded-xl p-2 text-xs font-bold text-ink transition-colors ${
                           disabled
                             ? 'opacity-40 cursor-not-allowed bg-slate-200'
                             : currentPick === target.id

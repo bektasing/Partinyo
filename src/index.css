@@ -31,10 +31,21 @@
   }
 
   body {
-    /* Noktalı arka plan deseni */
+    min-height: 100dvh;
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* Sabit GPU katmanında noktalı arka plan deseni (scroll repaint önleyici) */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
     background-image: radial-gradient(#11111122 1.5px, transparent 1.5px);
     background-size: 22px 22px;
-    min-height: 100dvh;
+    transform: translateZ(0);
   }
 
   input {
@@ -86,7 +97,7 @@
   text-transform: uppercase;
   letter-spacing: 0.02em;
   cursor: pointer;
-  transition: transform 80ms ease, box-shadow 80ms ease;
+  transition: transform 80ms ease;
 
   &:hover:not(:disabled) {
     transform: translate(-2px, -2px);
@@ -114,6 +125,7 @@
 
 .transform-style-3d {
   transform-style: preserve-3d;
+  will-change: transform;
 }
 
 .backface-hidden {

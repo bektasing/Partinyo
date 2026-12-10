@@ -160,7 +160,7 @@ export default function LandingPage() {
                   <Link
                     key={game.id}
                     to={game.to}
-                    className={`group relative flex flex-col justify-between nb-box ${game.color} p-5 sm:p-6 transition-all duration-100 ${game.tilt} hover:rotate-0 hover:-translate-x-0.5 hover:-translate-y-1 hover:shadow-[7px_7px_0_0_#111111] active:translate-x-[5px] active:translate-y-[5px] active:shadow-none`}
+                    className={`group relative flex flex-col justify-between nb-box ${game.color} p-5 sm:p-6 transition-transform duration-100 ${game.tilt} hover:rotate-0 hover:-translate-x-0.5 hover:-translate-y-1 hover:shadow-[7px_7px_0_0_#111111] active:translate-x-[5px] active:translate-y-[5px] active:shadow-none`}
                   >
                     <div>
                       <div className="flex items-start justify-between gap-3 mb-4">

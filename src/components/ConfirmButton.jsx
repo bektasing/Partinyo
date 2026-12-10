@@ -1,14 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { triggerHaptic } from '../utils/platform';
-
-function getAppSettings() {
-  try {
-    const raw = localStorage.getItem('partinyo_settings');
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
+import { getCachedAppSettings } from '../utils/settingsCache';
 
 // Yanlışlıkla basılmasını önleyen çift doğrulamalı buton:
 // İlk dokunuş "emin misin?" uyarısına geçer, ikinci dokunuş işlemi onaylar.
@@ -36,7 +28,7 @@ export default function ConfirmButton({
       type="button"
       disabled={disabled}
       onClick={() => {
-        const settings = getAppSettings();
+        const settings = getCachedAppSettings();
         const useDoubleConfirm = settings.doubleConfirm !== false;
         const useVibration = settings.vibrationEnabled !== false;
 

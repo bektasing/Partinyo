@@ -108,7 +108,7 @@ export function HunterRevengePhase({
                   key={target.id}
                   type="button"
                   onClick={() => setHunterTarget(target.id)}
-                  className={`nb-border rounded-xl p-3 text-xs font-bold cursor-pointer transition-all ${
+                  className={`nb-border rounded-xl p-3 text-xs font-bold cursor-pointer transition-colors ${
                     hunterTarget === target.id
                       ? 'bg-pop-red text-paper translate-x-[2px] translate-y-[2px]'
                       : 'bg-paper text-ink hover:bg-pop-yellow/40'
@@ -187,7 +187,7 @@ export function DayPhase({
                 key={p.id}
                 type="button"
                 onClick={() => setVoteTarget(p.id)}
-                className={`nb-border rounded-xl p-2.5 text-xs font-bold cursor-pointer transition-all ${
+                className={`nb-border rounded-xl p-2.5 text-xs font-bold cursor-pointer transition-colors ${
                   voteTarget === p.id
                     ? 'bg-pop-red text-paper translate-x-[2px] translate-y-[2px]'
                     : 'bg-paper text-ink hover:bg-slate-100'
@@ -201,7 +201,7 @@ export function DayPhase({
           <button
             type="button"
             onClick={() => setVoteTarget('none')}
-            className={`w-full nb-border rounded-xl p-2.5 text-xs font-bold cursor-pointer transition-all ${
+            className={`w-full nb-border rounded-xl p-2.5 text-xs font-bold cursor-pointer transition-colors ${
               voteTarget === 'none' ? 'bg-pop-green text-ink' : 'bg-paper text-ink'
             }`}
           >

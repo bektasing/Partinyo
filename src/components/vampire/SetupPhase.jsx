@@ -51,7 +51,7 @@ export default function SetupPhase({
               key={tab.id}
               type="button"
               onClick={() => setSetupTab(tab.id)}
-              className={`nb-border rounded-xl py-2.5 font-display text-xs uppercase flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+              className={`nb-border rounded-xl py-2.5 font-display text-xs uppercase flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                 active
                   ? 'bg-pop-yellow translate-x-[2px] translate-y-[2px]'
                   : 'bg-paper nb-shadow-sm hover:bg-pop-yellow/40'
@@ -104,7 +104,7 @@ export default function SetupPhase({
             <button
               type="button"
               onClick={() => setNarratorMode(!narratorMode)}
-              className={`nb-border px-3 py-1.5 rounded-xl font-display text-xs cursor-pointer transition-all ${
+              className={`nb-border px-3 py-1.5 rounded-xl font-display text-xs cursor-pointer transition-colors ${
                 narratorMode
                   ? 'bg-pop-purple text-paper nb-shadow-sm'
                   : 'bg-pop-green text-ink nb-shadow-sm'

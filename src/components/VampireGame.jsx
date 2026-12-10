@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { firePartyConfetti } from '../utils/confetti';
 import ConfirmDialog from './ConfirmDialog';
 import { useBrowserGuard, FullscreenButton } from './BrowserGuard';
 import { playGameSound } from '../utils/sound';
@@ -112,49 +112,60 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers, app
   const [voteTarget, setVoteTarget] = useState(() => savedInitialState?.voteTarget ?? null);
   const [winner, setWinner] = useState(() => savedInitialState?.winner ?? null);
 
-  // Oyun durumunu localStorage'a kaydet
+  // Oyun durumunu localStorage'a debounce ile kaydet (hızlı tıklamalarda main-thread takılmasını önler)
   useEffect(() => {
-    try {
-      if (phase === 'setup') {
+    if (phase === 'setup') {
+      try {
         localStorage.removeItem(VAMPIRE_STORAGE_KEY);
-      } else {
-        localStorage.setItem(
-          VAMPIRE_STORAGE_KEY,
-          JSON.stringify({
-            phase,
-            setupTab,
-            narratorMode,
-            hasCustomRoles,
-            customRoles,
-            players,
-            revealIndex,
-            hasSeen,
-            nightNum,
-            nightTurnIndex,
-            isPlayerCardOpen,
-            lookoutInspectTarget,
-            narratorStep,
-            vampireTarget,
-            narratorDoctorTargets,
-            narratorSheriffTargets,
-            lastProtected,
-            currentPick,
-            vampireVotes,
-            doctorPicks,
-            sheriffShots,
-            morningReport,
-            pendingHunters,
-            currentHunterId,
-            hunterTarget,
-            afterHunterPhase,
-            voteTarget,
-            winner,
-          })
-        );
-      }
-    } catch {
-      // depolama hatalarını yok say
+      } catch {}
+      return undefined;
     }
+
+    const payload = {
+      phase,
+      setupTab,
+      narratorMode,
+      hasCustomRoles,
+      customRoles,
+      players,
+      revealIndex,
+      hasSeen,
+      nightNum,
+      nightTurnIndex,
+      isPlayerCardOpen,
+      lookoutInspectTarget,
+      narratorStep,
+      vampireTarget,
+      narratorDoctorTargets,
+      narratorSheriffTargets,
+      lastProtected,
+      currentPick,
+      vampireVotes,
+      doctorPicks,
+      sheriffShots,
+      morningReport,
+      pendingHunters,
+      currentHunterId,
+      hunterTarget,
+      afterHunterPhase,
+      voteTarget,
+      winner,
+    };
+
+    const saveNow = () => {
+      try {
+        localStorage.setItem(VAMPIRE_STORAGE_KEY, JSON.stringify(payload));
+      } catch {
+        // depolama hatalarını yok say
+      }
+    };
+
+    const timer = setTimeout(saveNow, 250);
+    window.addEventListener('pagehide', saveNow);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pagehide', saveNow);
+    };
   }, [
     phase,
     setupTab,
@@ -515,9 +526,9 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers, app
     setWinner(w);
     setPhase('gameover');
     playGameSound('win', appSettings?.soundEnabled !== false);
-    confetti({
-      particleCount: 120,
-      spread: 80,
+    firePartyConfetti({
+      particleCount: 60,
+      spread: 75,
       origin: { y: 0.55 },
       colors: ['#FFD23F', '#FF6B9D', '#4D96FF', '#4ADE80', '#111111'],
       shapes: ['square'],

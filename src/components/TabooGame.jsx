@@ -17,7 +17,7 @@ import {
   Sparkles,
   Undo2,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { firePartyConfetti } from '../utils/confetti';
 import { TABOO_CARDS, TABOO_RULE_CATEGORIES } from '../data/tabooCards';
 import ConfirmDialog from './ConfirmDialog';
 import ConfirmButton from './ConfirmButton';
@@ -193,7 +193,8 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
   ]);
 
   useEffect(() => {
-    saveStateToStorage();
+    const timer = setTimeout(saveStateToStorage, 350);
+    return () => clearTimeout(timer);
   }, [saveStateToStorage]);
 
   // Sekme arka plana alındığında veya kapanırken güncel süreyi kaydet
@@ -286,13 +287,11 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
   // Oyun sonu konfeti
   useEffect(() => {
     if (phase === 'gameover') {
-      try {
-        confetti({
-          particleCount: 90,
-          spread: 75,
-          origin: { y: 0.6 },
-        });
-      } catch {}
+      firePartyConfetti({
+        particleCount: 55,
+        spread: 70,
+        origin: { y: 0.6 },
+      });
     }
   }, [phase]);
 
@@ -819,14 +818,14 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
             {/* Süre Çubuğu */}
             <div className="w-full h-2 bg-cream nb-border rounded-full overflow-hidden">
               <div
-                className={`h-full transition-all duration-300 ${
+                className={`h-full w-full origin-left transition-transform duration-300 will-change-transform ${
                   timeLeft <= 10
                     ? 'bg-pop-red'
                     : timeLeft <= 20
                     ? 'bg-pop-yellow'
                     : 'bg-pop-green'
                 }`}
-                style={{ width: `${progressPct}%` }}
+                style={{ transform: `scaleX(${Math.max(0, Math.min(1, progressPct / 100))})` }}
               />
             </div>
           </div>

@@ -13,7 +13,7 @@ import {
   Megaphone,
   BookOpen,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { firePartyConfetti } from '../utils/confetti';
 import ConfirmDialog from './ConfirmDialog';
 import ConfirmButton from './ConfirmButton';
 import { useBrowserGuard, FullscreenButton } from './BrowserGuard';
@@ -103,28 +103,39 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers, ap
   // Sayfa kaydırmasını kilitle ve tarayıcı geri tuşunu yakala
   useBrowserGuard(handleBackNavigation);
 
-  // Oyun durumunu localStorage'a kaydet (yenilemede kaybolmasın)
+  // Oyun durumunu localStorage'a debounce ile kaydet (kart çevirme karesinde disk yazımını önler)
   useEffect(() => {
-    try {
-      if (phase === 'setup') {
+    if (phase === 'setup') {
+      try {
         localStorage.removeItem(IMPOSTER_STORAGE_KEY);
-      } else {
-        localStorage.setItem(
-          IMPOSTER_STORAGE_KEY,
-          JSON.stringify({
-            phase,
-            currentWordObj,
-            imposterIndex,
-            currentTurnIndex,
-            hasSeenCurrentCard,
-            startingPlayerIndex,
-            usedWordIndices,
-          })
-        );
-      }
-    } catch {
-      // depolama hatalarını yok say
+      } catch {}
+      return undefined;
     }
+
+    const payload = {
+      phase,
+      currentWordObj,
+      imposterIndex,
+      currentTurnIndex,
+      hasSeenCurrentCard,
+      startingPlayerIndex,
+      usedWordIndices,
+    };
+
+    const saveNow = () => {
+      try {
+        localStorage.setItem(IMPOSTER_STORAGE_KEY, JSON.stringify(payload));
+      } catch {
+        // depolama hatalarını yok say
+      }
+    };
+
+    const timer = setTimeout(saveNow, 250);
+    window.addEventListener('pagehide', saveNow);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pagehide', saveNow);
+    };
   }, [
     phase,
     currentWordObj,
@@ -231,8 +242,8 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers, ap
   const handleRevealImposter = () => {
     setPhase('revealed');
     playGameSound('win', appSettings?.soundEnabled !== false);
-    confetti({
-      particleCount: 90,
+    firePartyConfetti({
+      particleCount: 55,
       spread: 70,
       origin: { y: 0.55 },
       colors: ['#FFD23F', '#FF6B9D', '#4D96FF', '#4ADE80', '#111111'],
@@ -291,7 +302,7 @@ export default function ImposterGame({ onBack, savedPlayers, setSavedPlayers, ap
                   key={tab.id}
                   type="button"
                   onClick={() => setSetupTab(tab.id)}
-                  className={`nb-border rounded-xl py-2.5 font-display text-xs sm:text-sm uppercase flex items-center justify-center gap-2 cursor-pointer transition-all ${
+                  className={`nb-border rounded-xl py-2.5 font-display text-xs sm:text-sm uppercase flex items-center justify-center gap-2 cursor-pointer transition-colors ${
                     active
                       ? 'bg-pop-yellow translate-x-[2px] translate-y-[2px]'
                       : 'bg-paper nb-shadow-sm hover:bg-pop-yellow/40'

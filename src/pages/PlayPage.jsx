@@ -24,6 +24,7 @@ import {
   Check,
   Info,
   Sparkles,
+  ExternalLink,
 } from 'lucide-react';
 import ImposterGame from '../components/ImposterGame';
 import VampireGame from '../components/VampireGame';
@@ -35,6 +36,7 @@ import {
   isHapticsSupported,
   isNativePlatform,
 } from '../utils/platform';
+import { setCachedAppSettings } from '../utils/settingsCache';
 
 const SETTINGS_KEY = 'partinyo_settings';
 const MAX_SAVED_PLAYERS = 20;
@@ -169,6 +171,7 @@ export default function PlayPage() {
   }, [savedPlayers]);
 
   useEffect(() => {
+    setCachedAppSettings(appSettings);
     try {
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(appSettings));
     } catch {
@@ -703,6 +706,19 @@ export default function PlayPage() {
                 cihazınızda saklanır ve yukarıdaki &ldquo;Tüm Verileri Sıfırla&rdquo; tuşuyla
                 istediğiniz an silinebilir.
               </p>
+
+              <div className="border-t-2 border-ink/10 pt-2.5 mt-1 flex items-center justify-between gap-2">
+                <span className="font-display text-xs uppercase text-ink/70">Geliştirici</span>
+                <a
+                  href="https://hamzabektas.xyz"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 nb-border bg-pop-yellow hover:bg-pop-purple transition-colors rounded-lg px-2.5 py-1 text-xs font-bold"
+                >
+                  hamzabektas.xyz
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
+                </a>
+              </div>
             </div>
           </div>
         )}

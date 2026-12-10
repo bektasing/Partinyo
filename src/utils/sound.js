@@ -1,14 +1,9 @@
+import { getCachedAppSettings } from './settingsCache';
+
 let sharedAudioCtx = null;
 
 function isSoundEnabledInSettings() {
-  try {
-    const raw = localStorage.getItem('partinyo_settings');
-    if (!raw) return true;
-    const parsed = JSON.parse(raw);
-    return parsed.soundEnabled !== false;
-  } catch {
-    return true;
-  }
+  return getCachedAppSettings().soundEnabled !== false;
 }
 
 function getAudioContext() {
