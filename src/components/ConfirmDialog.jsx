@@ -26,7 +26,7 @@ export default function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-5 bg-ink/60"
+      className="fixed inset-0 z-50 flex items-center justify-center px-[max(1.25rem,env(safe-area-inset-left))] pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-ink/60"
       onClick={onCancel}
       role="dialog"
       aria-modal="true"

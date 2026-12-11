@@ -48,6 +48,15 @@
     transform: translateZ(0);
   }
 
+  button,
+  a {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   input {
     user-select: text;
     -webkit-user-select: text;

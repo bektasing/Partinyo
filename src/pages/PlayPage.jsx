@@ -301,7 +301,7 @@ export default function PlayPage() {
   }
 
   return (
-    <div className="min-h-dvh max-w-md mx-auto px-5 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col">
+    <div className="min-h-dvh w-full max-w-lg mx-auto px-5 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col">
       {/* Web ortamında ana sayfaya dönüş linki */}
       {!isNative && (
         <div className="mb-4">

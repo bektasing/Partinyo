@@ -644,7 +644,7 @@ export default function VampireGame({ onBack, savedPlayers, setSavedPlayers, app
   const gridColsClass = alivePlayers.length > 8 ? 'grid-cols-3 gap-1.5' : 'grid-cols-2 gap-2';
 
   return (
-    <div className="h-dvh max-h-dvh w-full max-w-md mx-auto px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col overflow-hidden">
+    <div className="h-dvh max-h-dvh w-full max-w-lg mx-auto px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col overflow-hidden">
       {/* Üst Bar */}
       <header className="shrink-0 flex items-center justify-between mb-3">
         <button

@@ -397,7 +397,7 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
       TABOO_RULE_CATEGORIES.find((c) => c.id === ruleCatId) || TABOO_RULE_CATEGORIES[0];
 
     return (
-      <div className="h-dvh max-h-dvh w-full max-w-md mx-auto px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col overflow-hidden select-none">
+      <div className="h-dvh max-h-dvh w-full max-w-lg mx-auto px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col overflow-hidden select-none">
         {/* Üst Bar */}
         <div className="flex items-center justify-between mb-3 shrink-0">
           <button
@@ -634,7 +634,7 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
   // ==================== 2. TUR HAZIRLIK EKRANI (SADE) ====================
   if (phase === 'ready') {
     return (
-      <div className="h-dvh max-h-dvh w-full max-w-md mx-auto px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col justify-between overflow-hidden select-none">
+      <div className="h-dvh max-h-dvh w-full max-w-lg mx-auto px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col justify-between overflow-hidden select-none">
         {/* Üst Bar */}
         <div className="flex items-center justify-between shrink-0">
           <button
@@ -744,7 +744,7 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
         : 'bg-pop-green text-ink';
 
     return (
-      <div className="h-dvh max-h-dvh w-full max-w-md mx-auto px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col justify-between overflow-hidden select-none">
+      <div className="h-dvh max-h-dvh w-full max-w-lg mx-auto px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col justify-between overflow-hidden select-none">
         {/* Üst Kontrol ve Puan Barı */}
         <div className="space-y-2 shrink-0">
           <div className="flex items-center justify-between">
@@ -938,7 +938,7 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
       scoreA !== scoreB;
 
     return (
-      <div className="h-dvh max-h-dvh w-full max-w-md mx-auto px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col justify-between overflow-hidden select-none">
+      <div className="h-dvh max-h-dvh w-full max-w-lg mx-auto px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col justify-between overflow-hidden select-none">
         {/* Üst Bar */}
         <div className="flex items-center justify-between shrink-0">
           <button
@@ -1054,7 +1054,7 @@ export default function TabooGame({ onBack, appSettings, setAppSettings }) {
   const winnerColor = winnerIsA ? 'bg-pop-blue text-paper' : 'bg-pop-pink text-ink';
 
   return (
-    <div className="h-dvh max-h-dvh w-full max-w-md mx-auto px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col justify-between overflow-hidden select-none">
+    <div className="h-dvh max-h-dvh w-full max-w-lg mx-auto px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col justify-between overflow-hidden select-none">
       {/* Üst Bar */}
       <div className="flex items-center justify-between shrink-0">
         <button
