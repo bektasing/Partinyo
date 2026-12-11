@@ -707,17 +707,37 @@ export default function PlayPage() {
                 istediğiniz an silinebilir.
               </p>
 
-              <div className="border-t-2 border-ink/10 pt-2.5 mt-1 flex items-center justify-between gap-2">
-                <span className="font-display text-xs uppercase text-ink/70">Geliştirici</span>
-                <a
-                  href="https://hamzabektas.xyz"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 nb-border bg-pop-yellow hover:bg-pop-purple transition-colors rounded-lg px-2.5 py-1 text-xs font-bold"
-                >
-                  hamzabektas.xyz
-                  <ExternalLink className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
-                </a>
+              <div className="border-t-2 border-ink/10 pt-2.5 mt-1 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display text-xs uppercase text-ink/70">Geliştirici</span>
+                  <a
+                    href="https://hamzabektas.xyz"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 nb-border bg-pop-yellow hover:bg-pop-purple transition-colors rounded-lg px-2.5 py-1 text-xs font-bold"
+                  >
+                    hamzabektas.xyz
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
+                  </a>
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-display text-xs uppercase text-ink/70">Web Sürümü</div>
+                    <p className="text-[11px] font-medium text-ink/60 leading-tight">
+                      Tarayıcıdan da oyna
+                    </p>
+                  </div>
+                  <a
+                    href="https://partinyo.vercel.app/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 nb-border bg-pop-blue text-paper hover:bg-pop-purple hover:text-ink transition-colors rounded-lg px-2.5 py-1 text-xs font-bold shrink-0"
+                  >
+                    partinyo.vercel.app
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
+                  </a>
+                </div>
               </div>
             </div>
           </div>
