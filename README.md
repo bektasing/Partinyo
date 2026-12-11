@@ -1,45 +1,48 @@
 # Partinyo
 
-Tek telefonla, internetsiz ve reklamsız oynanan parti oyunu uygulaması.
+A 100% offline, free, and ad-free pass-and-play party game app for Web, iOS, and Android.
 
-Canlı web sürümü: https://partinyo.vercel.app/
+Live web demo: https://partinyo.vercel.app/
 
-## Oyunlar
+> Note: The application UI and game content are currently in Turkish.
 
-- **İmposter Kim?** — 360 kelimelik havuzla elden ele rol dağıtımı, tartışma ve oylama.
-- **Vampir Köylü** — 7 farklı rol, anlatıcılı veya anlatıcısız (otomatik) oyun modu.
-- **Tabu** — 500 kartlık deste, takım skoru takibi, tur özeti ve son aksiyonu geri alma.
+## Games Included
 
-## Özellikler
+- **Imposter (İmposter Kim?):** 360-word pool where players pass the phone to receive roles and identify the spy.
+- **Vampire / Villager (Vampir Köylü):** 7 distinct roles, supporting both narrator-free pass-and-play and classic narrator mode.
+- **Taboo (Tabu):** 500-card deck for two teams with configurable round timers and pass limits.
 
-- **%100 Çevrimdışı:** İnternet bağlantısı olmadan çalışır (PWA desteği).
-- **Sıfır Reklam ve Sıfır Veri Toplama:** Harici analitik, takipçi veya sunucu bağlantısı yoktur; ayarlar ve oyun verileri yalnızca cihazda (`localStorage`) saklanır.
-- **Neo-Brutalist Arayüz:** Yüksek kontrastlı, sade ve dokunmatik öncelikli tasarım.
-- **Çoklu Platform:** Web, iOS ve Android desteği.
+## Key Features
 
-## Teknoloji Yığını
+- **100% Offline:** Works without an internet connection (PWA-ready on the web).
+- **Zero Ads & Zero Tracking:** No analytics, telemetry, or external servers; game state and settings are stored locally via `localStorage`.
+- **Shared Player Roster:** Reuse the same player list across games.
+- **Neo-Brutalist UI:** High-contrast, touch-first interface.
+- **Cross-Platform:** Single codebase targeting Web, iOS, and Android.
+
+## Tech Stack
 
 - React
 - Vite
 - Tailwind CSS
 - Capacitor
 
-## Kurulum ve Çalıştırma
+## Local Development
 
 ```bash
-# Bağımlılıkları yükle
+# Install dependencies
 npm install
 
-# Geliştirme sunucusunu başlat
+# Start the development server
 npm run dev
 
-# Üretim derlemesi al
+# Build for production
 npm run build
 
-# Web derlemesini iOS ve Android projelerine senkronize et
+# Sync the web build with iOS and Android projects
 npx cap sync
 ```
 
-## Lisans
+## License
 
-Bu proje [GNU General Public License v3.0 (GPL-3.0)](LICENSE) ile lisanslanmıştır.
+Licensed under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE).
